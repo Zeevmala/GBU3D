@@ -147,7 +147,7 @@ function toTextures(m, repeat = 1) {
 }
 
 /** Flagstones: tiling Voronoi. Distance to the F1/F2 bisector gives constant-width joints. */
-function flagstoneMaps(S = 2048, cells = 32, mortar = [138, 120, 94], depth = .16) {
+function flagstoneMaps(S = 2048, cells = 32, mortar = [114, 98, 76], depth = .16) {
   const n = cells * cells, px = new Float32Array(n), py = new Float32Array(n), tone = new Float32Array(n), hue = new Float32Array(n), tx = new Float32Array(n), ty = new Float32Array(n);
   const r = mulberry(33);
   for (let i = 0; i < n; i++) { px[i] = .1 + .8 * r(); py[i] = .1 + .8 * r(); tone[i] = r(); hue[i] = r(); tx[i] = r() - .5; ty[i] = r() - .5; }
@@ -242,13 +242,13 @@ function characterAtlas() {
     const line = (c, pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.stroke(); };
     // sun-beaten flush, socket and jaw shading
     for (const s of [-1, 1]) {
-      blob(a, s * .046, -.016, .026, .026, '170,84,66', .13); blob(a, s * .031, .016, .024, .018, '70,40,32', .20); blob(a, s * .054, -.05, .02, .034, '96,56,38', .16); blob(a, s * .047, -.020, .017, .014, '190,84,62', .16);
+      blob(a, s * .046, -.016, .026, .026, '170,96,76', .08); blob(a, s * .031, .016, .024, .018, '70,40,32', .20); blob(a, s * .054, -.05, .02, .034, '96,56,38', .16); blob(a, s * .047, -.020, .017, .014, '180,100,78', .06);
       blob(a, s * .031, .004, .017, .005, '80,44,36', .2);
     }
     blob(a, 0, -.022, .016, .024, '170,84,66', .12); blob(a, 0, -.036, .02, .006, '60,28,22', .3);
     // creases (albedo + bump)
     for (const s of [-1, 1]) {
-      for (let i = 0; i < 4; i++) { const y0 = .0185 - i * .0045, e = R() * .003, p = [[s * .0475, y0], [s * .052, y0 + (1.5 - i) * .0014], [s * (.056 + e), y0 + (1.5 - i) * .0035]]; line(a, p, 1.2, 'rgba(90,46,32,.28)'); line(b, p, 2, 'rgba(0,0,0,.35)'); }
+      for (let i = 0; i < 4; i++) { const y0 = .0185 - i * .0045, e = R() * .003, p = [[s * .0475, y0], [s * .052, y0 + (1.5 - i) * .0014], [s * (.056 + e), y0 + (1.5 - i) * .0035]]; line(a, p, 1.2, 'rgba(110,64,48,.14)'); line(b, p, 3, 'rgba(0,0,0,.18)'); }
       const nl = [[s * .015, -.028], [s * .024, -.042], [s * .0275, -.050]]; line(a, nl, 5, 'rgba(96,48,32,.13)'); line(b, nl, 7, 'rgba(0,0,0,.28)');
       const bag = [[s * .018, .006], [s * .028, .001], [s * .041, .004]]; line(a, bag, 2, 'rgba(96,50,36,.25)'); line(b, bag, 3, 'rgba(0,0,0,.3)');
       line(b, [[s * .005, .032], [s * .006, .042]], 4, 'rgba(0,0,0,.45)'); line(a, [[s * .005, .032], [s * .006, .042]], 2, 'rgba(90,46,32,.26)');
@@ -551,10 +551,10 @@ async function main() {
   const macro = (mat, amount, hole) => { mat.onBeforeCompile = s => {
     s.uniforms.uN = { value: noiseTex };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uN;\nfloat crag(vec2 p){ float a = texture2D(uN,p*.0061).r, b = texture2D(uN,p.yx*.019+.3).r, c = texture2D(uN,p*.071+.7).r; return (1.-abs(a*2.-1.))*13. + (1.-abs(b*2.-1.))*4.2 + c*1.3; }')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform sampler2D uN;\nfloat crag(vec2 p){ float a = texture2D(uN,p*.0061).r, b = texture2D(uN,p.yx*.019+.3).r, c = texture2D(uN,p*.071+.7).r; return (1.-abs(a*2.-1.))*13. + (1.-abs(b*2.-1.))*3.2 + c*.6; }')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(mix(normal, nonPerturbedNormal, smoothstep(10., 60., length(vViewPosition))));   // screen-space bump derivatives turn to hatching far away
-        ${hole ? `{ float hl = smoothstep(120.,260.,length(vWp.xz)); if (hl > 0.) { vec2 q = vWp.xz + vec2(0.,vWp.y*.9), e = vec2(1.6,0.); float h0 = crag(q); vec3 g = vec3(crag(q+e.xy)-h0,0.,crag(q+e.yx)-h0)/1.6; normal = normalize(normal-(viewMatrix*vec4(g,0.)).xyz*hl*.62); } }` : ''}`)
+        ${hole ? `{ float hl = smoothstep(120.,260.,length(vWp.xz)); if (hl > 0.) { vec2 q = vWp.xz + vec2(0.,vWp.y*.9), e = vec2(1.6,0.); float h0 = crag(q); vec3 g = vec3(crag(q+e.xy)-h0,0.,crag(q+e.yx)-h0)/1.6; normal = normalize(normal-(viewMatrix*vec4(g,0.)).xyz*hl*.44); } }` : ''}`)
       .replace('#include <map_fragment>', `
         #include <map_fragment>
         ${hole ? `{ vec3 far = texture2D(map, mat2(.8,.6,-.6,.8)*vMapUv*.17).rgb; far = mix(far, textureLod(map, vMapUv, 11.).rgb, smoothstep(50.,190.,length(vViewPosition))); diffuseColor.rgb *= mix(vec3(1.), far/max(texture2D(map, vMapUv).rgb,vec3(.05)), smoothstep(6.,45.,length(vViewPosition))*mix(.85, 1., smoothstep(50.,190.,length(vViewPosition)))); }` : ''}
@@ -564,7 +564,7 @@ async function main() {
             float n1 = texture2D(uN, vWp.xz*.0021).r, n2 = texture2D(uN, vWp.xz*.011).r, n3 = texture2D(uN, vec2(vWp.x+vWp.z,vWp.y*4.)*.0045).r;
             float bed = sin(vWp.y*.62 + n1*9. + n2*2.), bed2 = n3*2.-1., n4 = texture2D(uN, vec2(vWp.x-vWp.z*.6, vWp.y*2.2+vWp.z*.3)*.013).r, n5 = texture2D(uN, vec2(vWp.x+vWp.z*.7, vWp.y*3.)*.041).r;
             diffuseColor.rgb *= mix(1., (.80 + .16*smoothstep(-.2,.7,bed) + .08*bed2)*(.55+.9*n2)*(.7+.6*n3)*1.25*(.80+.34*smoothstep(.36,.56,n4))*(.72+.56*n5), hl);
-            { float cr = crag(vWp.xz+vec2(0.,vWp.y*.9)); diffuseColor.rgb *= mix(1., mix(.62,1.16,smoothstep(8.5,15.5,cr)), hl); float bush = smoothstep(.57,.63,texture2D(uN,vWp.xz*.083+.11).r)*smoothstep(.40,.58,texture2D(uN,vWp.xz*.0093+.5).r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.115,.125,.062), bush*hl*.80); } }` : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.325,.235), clamp(dust*.42 + smoothstep(.42,.70,b)*.38 + smoothstep(7.4,10.2,length(vWp.xz))*.62,0.,.86));`} }`);
+            { float cr = crag(vWp.xz+vec2(0.,vWp.y*.9)); diffuseColor.rgb *= mix(1., mix(.72,1.13,smoothstep(8.,15.,cr)), hl); float bush = smoothstep(.57,.63,texture2D(uN,vWp.xz*.083+.11).r)*smoothstep(.40,.58,texture2D(uN,vWp.xz*.0093+.5).r); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.115,.125,.062), bush*hl*.55); } }` : `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.40,.325,.235), clamp(dust*.30 + smoothstep(.42,.70,b)*.20 + smoothstep(7.4,10.2,length(vWp.xz))*.62,0.,.86));`} }`);
   }; return mat; };
 
   /* ── Terrain mesh (polar grid) ── */
@@ -587,7 +587,7 @@ async function main() {
   {
     const g = new THREE.CircleGeometry(ARENA_R + .25, 96).rotateX(-Math.PI / 2).translate(0, .03, 0), p = g.attributes.position, uv = g.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 14.6 + .5, p.getZ(i) / 14.6 + .5);
-    const m = new THREE.Mesh(g, macro(std({ ...flagT, bumpScale: 6 }), .75, false)); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, macro(std({ ...flagT, bumpScale: 5 }), .50, false)); m.receiveShadow = true; scene.add(m);
   }
 
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), COL = new THREE.Color();
@@ -967,13 +967,13 @@ async function main() {
     // hair: the same head surface pushed outward, trimmed at the hairline
     const line0 = (ph, y) => y > mix(K.hairY, -.075, ss(.95, 1.45, Math.abs(ph))) - .025;
     const phi = u => { const q = u * 2 - 1; return Math.PI * (.45 * q + .55 * q * q * q); };
-    b.add(grid(100, 60, (u, v, o) => { const ph = pt(u, v, o), n = fbm(u * 26, v * 5, 26, 3), y = o[1] - HEAD.cy; let t = K.hairT * ss(-.09, -.02, y - mix(K.hairY, -.02, ss(.8, 1.5, Math.abs(ph))) + .06) * (.55 + n * .9) + .002; const d = y - mix(K.hairY, -.075, ss(.95, 1.45, Math.abs(ph))) - (n - .5) * (K.sleek ? .03 : .07); t = mix(-.006, t, ss(-.004, .010, d)); o[0] *= 1 + t / .08; o[2] = HEAD.cz + (o[2] - HEAD.cz) * (1 + t / .1); o[1] += Math.max(0, y) * t * 7 * (t > 0 ? 1 : 0); }, true, (u, v) => line0(phi(u), Math.cos(v * Math.PI) * HEAD.hh)), { cell: 'hair', color: '#' + new THREE.Color(K.hair).multiplyScalar(K.sleek ? .9 : .62).getHexString(), bone: 'head' });
+    b.add(grid(100, 60, (u, v, o) => { const ph = pt(u, v, o), n = fbm(u * 26, v * 5, 26, 3), y = o[1] - HEAD.cy; let t = K.hairT * ss(-.09, -.02, y - mix(K.hairY, -.02, ss(.8, 1.5, Math.abs(ph))) + .06) * (.55 + n * .9) + .002; const d = y - mix(K.hairY, -.075, ss(.95, 1.45, Math.abs(ph))) - (n - .5) * (K.sleek ? .02 : .025); t = mix(-.006, t, ss(-.012, K.sleek ? .012 : .034, d)); o[0] *= 1 + t / .08; o[2] = HEAD.cz + (o[2] - HEAD.cz) * (1 + t / .1); o[1] += Math.max(0, y) * t * 7 * (t > 0 ? 1 : 0); }, true, (u, v) => line0(phi(u), Math.cos(v * Math.PI) * HEAD.hh)), { cell: 'hair', color: '#' + new THREE.Color(K.hair).multiplyScalar(K.sleek ? .9 : .62).getHexString(), bone: 'head' });
     const rs = mulberry(K.face.charCodeAt(4)), oo = [0, 0, 0], nr = new THREE.Vector3();
     if (K.tufts) {                                           // combed from a side parting, falling over ears and nape, with stray flyaways
       const N = new THREE.Vector3(), D = new THREE.Vector3(), P0 = new THREE.Vector3();
       for (let i = 0; i < K.tufts; i++) {
-        const ph = (rs() * 2 - 1) * Math.PI, el = K.sleek ? -.42 + rs() * .82 : Math.asin(rs() * 1.18 - .19), c = Math.cos(el); N.set(Math.sin(ph) * c, Math.sin(el), Math.cos(ph) * c); if (N.z > .45 && el < .80 || N.z > (K.sleek ? .28 : .34) || N.z > .12 && el < -.08 && !K.sleek) { if (!(N.z > .3 && el > .8)) continue; }
-        if (K.sleek && Math.abs(N.x) > .72 && el < .12) continue;                     // tucked behind the ears
+        const ph = (rs() * 2 - 1) * Math.PI, el = K.sleek ? -.42 + rs() * .82 : Math.asin(rs() * 1.18 - .19), c = Math.cos(el); N.set(Math.sin(ph) * c, Math.sin(el), Math.cos(ph) * c); if (N.z > .45 && el < .80 || N.z > (K.sleek ? .28 : .34) || N.z > .12 && el < -.08 && !K.sleek) { if (!(N.z > .3 && el > .66 && !K.sleek)) continue; }
+        if (K.sleek && N.z > -.30) continue;                     // tucked behind the ears
         const lk = Math.floor(ph * 9 + el * 5), wave = Math.sin(lk * 12.9) * .55, side = N.x > .022 ? 1 : -1; P0.set(N.x * (K.sleek ? .0815 : .0835), N.y * .132 + HEAD.cy, N.z * (K.sleek ? .106 : .110) + HEAD.cz - .004);
         if (K.sleek) D.set(side * .10 + (rs() - .5) * .16, K.sleek * (.6 + .8 * Math.max(0, N.z)) + (rs() - .5) * .14, -1); else D.set(side * (.70 - .5 * Math.abs(N.x)) + wave + (rs() - .5) * .26, -.45 - .8 * Math.abs(N.x) + (rs() - .5) * .22, (N.z > .15 ? .30 : -.40) + wave * .6 + (rs() - .5) * .26);
         D.addScaledVector(N, -D.dot(N)).normalize(); const l = (K.sleek ? .034 : .026) + rs() * .030, h = K.sleek ? .0030 + rs() * .0022 : .003 + rs() * .012 + Math.sin(lk * 7.7) * .005, dr = K.sleek ? 0 : .006, at = (k, n) => [P0.x + D.x * l * k + N.x * n, P0.y + D.y * l * k + N.y * n - k * k * dr, P0.z + D.z * l * k + N.z * n];
@@ -990,10 +990,10 @@ async function main() {
       const x = (rs() * 2 - 1) * .072, ax = Math.abs(x), y = -.112 + rs() * .112, top = -.066 + 1.25 * Math.max(0, ax - .030) + (rs() - .5) * .010, lipz = ax < .030 && y > -.0575 && y < -.034; if (y > top && !lipz || ax < .023 && y < -.050 && y > -.074) continue; n++;
       const L = K.beardL * (.55 + rs() * .75) * (lipz ? .42 : 1 + .9 * ss(-.05, -.11, y)), p0 = on(x, y, -.0008), out = K.beardL * .26 * (.5 + rs()), sx = lipz ? Math.sign(x) * .55 : x * 3 + (rs() - .5) * .35, cu = (rs() - .5) * .35;
       const q = k => [p0[0] + sx * L * k * .5 + nr.x * out * Math.sin(k * 2.2) + cu * L * k * k * .5, p0[1] - L * k * (lipz ? .75 : .92), p0[2] + nr.z * out * Math.sin(k * 2.2) + cu * L * k * .2]; const bn = [nr.x, nr.z]; nr.x = bn[0]; nr.z = bn[1];
-      strand(b, [q(0), q(.33), q(.68), q(1)], K.beardL > .01 ? .00062 : .00026, hueOf(K.beardC, rs));
+      strand(b, [q(0), q(.33), q(.68), q(1)], K.beardL > .01 ? .00062 : .00019, hueOf(K.beardC, rs));
     }
     // lashes and wet lid line
-    for (const sd of [-1, 1]) { const e = RIG.eyeL; for (let i = 0; i < 34; i++) { const t = i / 33 * 2 - 1, x = sd * e[1] + t * .0142, zz = e[3] + Math.sqrt(Math.max(0, .0137 ** 2 - (t * .0118) ** 2)) + .0002, y = e[2] + .0004 - .0032 * t * t; strand(b, [[x, y, zz], [x + t * .0012, y - .0004, zz + .0022], [x + t * .0021, y + .0006, zz + .0038], [x + t * .003, y + .0022, zz + .0048]], .00028, '#1a1210', 'lids'); } }
+    for (const sd of [-1, 1]) { const e = RIG.eyeL; for (let i = 0; i < 34; i++) { const t = i / 33 * 2 - 1, x = sd * e[1] + t * .0142, zz = e[3] + Math.sqrt(Math.max(0, .0137 ** 2 - (t * .0118) ** 2)) + .0002, y = e[2] + .0004 - .0032 * t * t; strand(b, [[x, y, zz], [x + t * .0008, y - .0004, zz + .0012], [x + t * .0014, y - .0002, zz + .0021], [x + t * .002, y + .0006, zz + .0027]], .00020, '#1a1210', 'lids'); } }
     if (K.beard) b.add(grid(100, 70, (u, v, o) => {
       const ph = pt(u, v, o), y = o[1] - HEAD.cy, ax = Math.abs(o[0]), n = fbm(u * 120, v * 14, 120, 3), top = -.066 + 1.25 * Math.max(0, ax - .030) , tash = ss(.040, .026, ax) * ss(-.060 - ax * .3, -.052 - ax * .3, y) * ss(-.034 - ax * .25, -.041 - ax * .25, y);
       const m = Math.max(ss(top + .004, top - .012, y), tash * .62) * ss(1.75, 1.45, Math.abs(ph)), t = mix(-.006, K.beard * (.55 + n * .7) * (1 + .7 * ss(-.07, -.115, y)), m), f = Math.cos(ph);
@@ -1006,7 +1006,9 @@ async function main() {
   function hatParts(b, H) {
     const y0 = H.y, a0 = .0835, b0 = .104, z0 = .004, brim = up => grid(56, 8, (u, v, o) => { const ph = u * TAU, r = 1 + (v ** .9) * H.brim / .094, c = Math.cos(ph), s = Math.sin(ph); o[0] = c * a0 * r; o[2] = z0 + s * b0 * (1 + (r - 1) * .94); o[1] = y0 + v * v * (H.curl * c * c * c * c - H.dip * s * s + .004 * Math.sin(ph * 3 + 1)) + (up ? .0035 : -.0015) * (1 - v * .6); }, true);
     b.add(brim(true), { cell: 'cloth', color: H.color, bone: 'hat' }).add(brim(false), { cell: 'cloth', color: H.under, bone: 'hat' });
-    b.add(sweep(H.dome ? Array.from({ length: 11 }, (_, i) => { const q = i / 10, k = Math.sqrt(1 - Math.pow(q, 3.2) * .995); return ell(y0 - .004 + q * H.crown, a0 * k, b0 * k, z0); }) : [ell(y0 - .004, a0, b0, z0), ell(y0 + .03, a0 * .99, b0 * .985, z0), ell(y0 + H.crown * .7, a0 * H.top, b0 * H.top, z0 - .002), ell(y0 + H.crown * .94, a0 * (H.top - .04), b0 * (H.top - .04), z0 - .002), ell(y0 + H.crown, a0 * (H.top - .16), b0 * (H.top - .14), z0 - .002), ell(y0 + H.crown - H.dent, a0 * .5, b0 * .55, z0)], 40, { mod: (ph, t) => 1 - H.pinch * ss(.35, .8, t) * Math.exp(-(((ph - Math.PI / 2 - .62) / .3) ** 2)) - H.pinch * ss(.35, .8, t) * Math.exp(-(((ph - Math.PI / 2 + .62) / .3) ** 2)) }), { cell: 'cloth', color: H.color, bone: 'hat' });
+    const prof = H.dome ? Array.from({ length: 19 }, (_, i) => { const t = i / 18 * Math.PI / 2, c = Math.pow(Math.cos(t), .62), h = Math.pow(Math.sin(t), .86); return [-.004 + h * H.crown, c, c]; })
+      : [[-.004, 1, 1], [.03, .99, .985], [H.crown * .45, H.top + .05, H.top + .05], [H.crown * .72, H.top, H.top], [H.crown * .88, H.top - .025, H.top - .025], [H.crown * .965, H.top - .075, H.top - .07], [H.crown, H.top - .17, H.top - .15], [H.crown * .995, H.top - .28, H.top - .24], [H.crown - H.dent * .7, .42, .48], [H.crown - H.dent, .20, .26], [H.crown - H.dent, 0, 0]];
+    b.add(grid(56, 40, (u, v, o) => { const q = v * (prof.length - 1), i = Math.min(prof.length - 2, q | 0), f = q - i, A = prof[i], B = prof[i + 1], ph = u * TAU + Math.PI / 2, y = mix(A[0], B[0], f), t = y / H.crown, m = 1 - H.pinch * ss(.35, .85, t) * (Math.exp(-(((u * TAU - .62) / .34) ** 2)) + Math.exp(-(((u * TAU - TAU + .62) / .34) ** 2))); o[0] = Math.cos(ph) * a0 * mix(A[1], B[1], f) * m; o[1] = y0 + y; o[2] = z0 + Math.sin(ph) * b0 * mix(A[2], B[2], f) * m; }, true), { cell: 'cloth', color: H.color, bone: 'hat' });
     b.add(sweep([ell(y0 + .003, a0 * 1.02, b0 * 1.02, z0), ell(y0 + H.band, a0 * 1.012, b0 * 1.012, z0)], 40, { cap: false }), { cell: 'leather', color: H.bandC, bone: 'hat' });
   }
   function handParts(b, s, K) {
@@ -1033,7 +1035,7 @@ async function main() {
     b.add(sweep([ell(1.005, .158, .118), ell(.97, .167, .127), ell(.93, .172, .108), ell(.905, .12, .060), ell(.895, .03, .02)], 28, { cap: false }), { cell: 'cloth', color: K.pants, bone: 'hips' });
   }
   const torsoRings = (g = 0, d = 0, y0 = .98, puff = 0) => [[1.545, .064, .062, -.004], [1.525, .092, .076, -.004], [1.505, .142, .092, -.003], [1.475, .188, .108, 0], [1.40, .192, .124, .003], [1.32, .188, .130, .006], [1.22, .172, .124, .005], [1.12, .156, .114, .003], [1.04, .152, .112, 0], [.98, .160, .120, 0]].filter(r => r[0] >= y0 - .001).map(([y, a, b, z]) => ell(y, a + d + puff * ss(1.4, 1.1, y), b + d + puff * ss(1.4, 1.1, y), z, typeof g === 'function' ? g(y) : g));
-  const sleeve = (b, s, o, r0 = .062, r1 = .043, y1 = .905) => { const x = s === 'R' ? -.205 : .205, k = Math.sign(x), sts = [ell(1.486, .004, .006, 0, 0, x - k * .046), ell(1.483, .022, .032, 0, 0, x - k * .036), ell(1.472, .040, .050, 0, 0, x - k * .022), ell(1.452, r0 * .84, r0 * .98, 0, 0, x - k * .008)]; for (let i = 0; i <= 20; i++) { const y = mix(1.425, y1, i / 20); sts.push(ell(y, mix(r0, r1, i / 20) + (i > 18 ? .003 : 0), mix(r0 * 1.12, r1 * 1.06, i / 20), 0, 0, x)); } b.add(sweep(sts, 16, { cap: false, mod: (ph, t) => 1 + .055 * Math.sin(t * 46 + Math.sin(ph) * 2.2) * Math.exp(-(((t - .52) / .17) ** 2)) + .035 * Math.sin(t * 60 + ph) * ss(.82, 1, t) + .018 * Math.sin(ph * 3 + t * 12) }), { ...o, bone: wArm(s) }); };
+  const sleeve = (b, s, o, r0 = .062, r1 = .043, y1 = .905) => { const x = s === 'R' ? -.205 : .205, k = Math.sign(x), sts = []; for (let i = 0; i < 9; i++) { const t = (i + .15) / 9 * Math.PI / 2, q = Math.sin(t); sts.push(ell(1.425 + .064 * Math.cos(t), r0 * q, r0 * 1.12 * q, 0, 0, x - k * .040 * (1 - q))); } for (let i = 0; i <= 20; i++) { const y = mix(1.425, y1, i / 20); sts.push(ell(y, mix(r0, r1, i / 20) + (i > 18 ? .003 : 0), mix(r0 * 1.12, r1 * 1.06, i / 20), 0, 0, x)); } b.add(sweep(sts, 28, { cap: false, mod: (ph, t) => 1 + .055 * Math.sin(t * 46 + Math.sin(ph) * 2.2) * Math.exp(-(((t - .52) / .17) ** 2)) + .035 * Math.sin(t * 60 + ph) * ss(.82, 1, t) + .018 * Math.sin(ph * 3 + t * 12) }), { ...o, bone: wArm(s) }); };
   const belt = (b, y, h, d, col, tilt = 0, extra = {}) => b.add(sweep([ell(y + h / 2, .163 + d, .124 + d), ell(y - h / 2, .167 + d, .128 + d)], 36, { cap: false }), { cell: 'leather', color: col, bone: 'hips', m: new THREE.Matrix4().makeTranslation(0, y, 0).multiply(new THREE.Matrix4().makeRotationZ(tilt)).multiply(new THREE.Matrix4().makeTranslation(0, -y, 0)), ...extra });
   const buckle = (b, y, z) => b.add(new THREE.TorusGeometry(.019, .0035, 4, 4).rotateZ(Math.PI / 4).scale(1.15, .9, 1).translate(0, y, z), { cell: 'metal', color: '#d8b46a', bone: 'hips' });
   const cartridges = (b, y, tilt, a0, a1, n, d) => { for (let i = 0; i < n; i++) { const a = mix(a0, a1, i / (n - 1)), x = Math.cos(a) * (.168 + d), z = Math.sin(a) * (.129 + d), yy = y + x * Math.tan(tilt); b.add(new THREE.CylinderGeometry(.0052, .0052, .036, 7).translate(x, yy, z), { cell: 'metal', color: '#e0a83e', bone: 'hips' }).add(new THREE.CylinderGeometry(.0016, .0048, .013, 7).translate(x, yy - .0245, z), { cell: 'metal', color: '#9a8d84', bone: 'hips' }).add(new THREE.SphereGeometry(1, 6, 4).scale(.0085, .009, .0085).translate(x, yy, z), { cell: 'leather', color: '#4a2c18', bone: 'hips' }); } };
@@ -1080,7 +1082,7 @@ async function main() {
     },
     // Drifter: thirties, red-blond stubble, uncovered straw hair, faded blue work coat with fleece collar, ochre shirt.
     drifter(b) {
-      const K = { face: 'faceT', eye: 'eyeT', skin: '#b28062', lid: '#a87458', hair: '#8a623e', hairY: .070, hairT: .015, tufts: 11000, beardC: '#8d5a34', browC: '#b98556', beardN: 2300, beardL: .0052, taper: .20, cheek: .009, hollow: .005, chin: .010, nose: .021, lower: .30, neck: 1.0 };
+      const K = { face: 'faceT', eye: 'eyeT', skin: '#b28062', lid: '#a87458', hair: '#8a623e', hairY: .070, hairT: .015, tufts: 11000, beardC: '#7a5236', browC: '#b98556', beardN: 4600, beardL: .0036, taper: .20, cheek: .009, hollow: .005, chin: .010, nose: .021, lower: .30, neck: 1.0 };
       headParts(b, K); handParts(b, 'R', K); handParts(b, 'L', K); legParts(b, { pants: '#5d5142', boot: '#5a3d28', tuck: true });
       b.add(sweep(torsoRings(0, .008, 1.0, .010), 36, { cap: false, mod: (ph, t) => 1 + .015 * Math.sin(ph * 6 + t * 15) }), { cell: 'cloth', color: '#a08a66', bone: wTorso }); b.add(sweep([ell(1.578, .060, .062, -.008, .60), ell(1.55, .068, .066, -.006, .48), ell(1.525, .090, .076, -.004, .35)], 24, { cap: false }), { cell: 'cloth', color: '#a08a66', bone: 'chest' }); shirtFront(b, 1.46, 1.06, y => y > 1.4 ? .134 : y > 1.2 ? .146 : .134, '#e0d4b8', 6);
       coat(b, { cell: 'cloth', color: '#66707a' }, { gap: y => mix(.66, .42, ss(1, 1.42, y)), hem: [[.95, .206, .166], [.86, .214, .172], [.80, .216, .174]], lapel: '#d2bf98', lapelCell: 'sheep', wide: .038, sway: .5 }); pocket(b, .11, 1.34, .130, .6, { cell: 'cloth', color: '#525b64' }); pocket(b, -.11, 1.34, .130, -.6, { cell: 'cloth', color: '#525b64' });
