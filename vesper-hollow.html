@@ -404,7 +404,7 @@ const uPlan = { value: 0 };                                     // 1 = drawn as 
 const AIR = `
   vec3 airCol(vec3 d){ float s = max(dot(d,${v3(SUN)}),0.), h = .5+.5*dot(normalize(d.xz+1e-5),normalize(${v3(SUN)}.xz));
     return mix(vec3(.36,.46,.60), vec3(.78,.66,.50), h*h) + vec3(1.,.62,.28)*(pow(s,8.)*.38 + pow(s,60.)*.9); }
-  float airAmt(vec3 v, float cy){ float k = v.y/70.; float f = abs(k) < 1e-3 ? 1. : (1.-exp(-k))/k; return 1.-exp(-length(v)*.00115*exp(-max(cy,0.)/70.)*f); }`;
+  float airAmt(vec3 v, float cy){ float k = v.y/70., a = max(cy,0.)/70., f = abs(k) < 1e-2 ? exp(-a) : (exp(-a)-exp(-a-k))/k; return 1.-exp(-length(v)*.00115*f); }   // written so nothing overflows, however high the camera`;
 const THROUGH = `#include <lights_fragment_end>
 reflectedLight.directDiffuse += diffuseColor.rgb*directionalLights[0].color*vec3(1.05,1.,.42)*.318*(max(dot(-normal,directionalLights[0].direction),0.)*.30+pow(max(dot(-geometryViewDir,directionalLights[0].direction),0.),5.)*.55);`;      // thin leaves pass sunlight
 Object.assign(THREE.ShaderChunk, {
