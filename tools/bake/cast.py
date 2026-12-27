@@ -35,18 +35,17 @@ def regions(base,*rs):
         return o
     return f
 E_=lambda t:('eyes','eyes_high-poly',EYE,dict(img=dye((104,100,92),.32,1.)(tex('eyes_'+t+'.png')),dens=.45))
-B_=lambda f,c:('brows','eyebrows_'+f,HAIR,dict(dens=.8,dye=lambda im:Image.merge('RGBA',[Image.new('L',im.size,k) for k in c]+[im.convert('RGBA').split()[3].point(lambda v:int(v*.92))])))
-L_=('lashes','eyelashes_eyelashes01',HAIR,dict(dens=.6,dye=lambda im:Image.merge('RGBA',[Image.new('L',im.size,k) for k in (58,42,34)]+[im.convert('RGBA').split()[3].point(lambda v:int(v*.72))])))
+L_=('lashes','eyelashes_eyelashes01',HAIR,dict())
 CAST=dict(
- marshal=dict(race='caucasian',height=1.80,skin=skin('skin_middleage_caucasian_male.jpg',np.array([.80,.76,.72]),.58,1),beard=beard(1.655,1.655,.30),tail=dict(y0=.955,y1=.42,gap=.50,patch=(.41,.52,.49,.62)),
-  shape={**macro('caucasian',58),'head/head-rectangular':.6,'head/head-age-incr':.5,'cheek/*-cheek-inner-decr':.7,'cheek/*-cheek-bones-incr':.6,'nose/nose-hump-incr':.4,'chin/chin-width-incr':.35,'eyes/*-eye-bag-incr':.6,'expression/units/caucasian/eye-%-slit':.30,'expression/units/caucasian/eyebrows-%-down':.45,'expression/units/caucasian/mouth-compression':.3},
-  parts=[E_('lightblue'),B_('eyebrow009',(120,108,96)),L_,('hair','hair_short02',HAIR,dict(dens=.45,dye=dye((150,142,132),.08),fix=under_hat(),keep=lambda c:c[:,1]<1.768)),
+ marshal=dict(head=dict(relief='skin_old_caucasian_male.jpg',age=1.,seed=5,spots=.75,root=(1.0,.97,.93),under=.45),race='caucasian',height=1.80,skin=skin('skin_middleage_caucasian_male.jpg',np.array([.84,.76,.70]),.80,1),beard=beard(1.655,1.655,.30),tail=dict(y0=.955,y1=.42,gap=.50,patch=(.41,.52,.49,.62)),
+  shape={**macro('caucasian',58),'head/head-rectangular':.6,'head/head-age-incr':.5,'cheek/*-cheek-inner-decr':.7,'cheek/*-cheek-bones-incr':.6,'nose/nose-hump-incr':.4,'chin/chin-width-incr':.35,'eyes/*-eye-bag-incr':.6,'expression/units/caucasian/eye-%-slit':.42,'expression/units/caucasian/eyebrows-%-down':.55,'expression/units/caucasian/mouth-compression':.3},
+  parts=[E_('lightblue'),L_,
    ('clothes','outfit_male_casualsuit05',CLOTH,dict(dens=.8,dye=regions(dye((160,138,104),.05,.85),((0,.555,.598,1),dye((84,70,58),.06,.8)),((0,.12,.158,.23),dye((176,158,128),0,.14)),((.575,0,.70,.31),dye((176,158,128),0,.14)),((.86,.25,1,.56),dye((176,158,128),0,.14)),((.60,.56,.80,.645),dye((176,158,128),0,.14))))),('shoes','shoes_shoes04',LEATHER,dict(dens=.5,dye=dye((92,60,38),0,.8)))]),
- surveyor=dict(race='african',height=1.76,skin=skin('skin_old_african_male.jpg',np.array([1.05,1.06,1.10]),.62,2),beard=beard(1.662,1.655,1.),
+ surveyor=dict(head=dict(relief='skin_old_african_male.jpg',age=.9,seed=17,spots=.35,flush=(.10,-.06,-.08),lip=(.95,.80,.80),root=(.95,.93,.92),under=.5,line=1.790),race='african',height=1.76,skin=skin('skin_old_african_male.jpg',np.array([1.05,1.06,1.10]),.62,2),beard=beard(1.662,1.655,1.),
   shape={**macro('african',68),'head/head-square':.4,'head/head-age-incr':.4,'cheek/*-cheek-volume-incr':.25,'eyes/*-eye-bag-incr':.6,'mouth/mouth-laugh-lines-in':.5,'expression/units/african/eyebrows-%-down':.3},
-  parts=[E_('darkbrown'),B_('eyebrow007',(120,112,104)),L_,('clothes','outfit_toigo_suit_with_jacket_and_bowtie',CLOTH,dict(dens=1.2,dye=uvbox(dye((92,34,40),.0,.9),(.79,.22,.95,.42)))),('shoes','shoes_shoes04',LEATHER,dict(dens=.5))]),
- drifter=dict(race='caucasian',height=1.82,skin=skin('skin_young_caucasian_male.jpg',np.array([.76,.71,.66]),.66,3),beard=beard(1.660,1.655,.62),
-  shape={**macro('caucasian',36,'averagemuscle','minweight'),'head/head-invertedtriangular':.4,'cheek/*-cheek-inner-decr':.8,'cheek/*-cheek-bones-incr':.4,'chin/chin-prominent-incr':.3,'nose/nose-width1-decr':.3,'mouth/mouth-laugh-lines-in':.3,'expression/units/caucasian/eyebrows-%-down':.35,'expression/units/caucasian/mouth-compression':.2},
-  parts=[E_('green'),B_('eyebrow012',(74,46,30)),L_,('hair','hair_culturalibre_hair_02',HAIR,dict(dens=1.,dye=dye((90,62,44),0,.9))),('clothes','outfit_male_casualsuit01',CLOTH,dict(dens=.8,dye=chain(dye((108,120,130),0,1.3,where=lambda q:SS(8,22,q[...,2]-q[...,0])),uvbox(dye((92,74,55),.05,.9),(.36,.045,.725,.47),(.36,.55,.725,1))))),('shoes','shoes_shoes04',LEATHER,dict(dens=.5,dye=dye((98,68,46),0,.8)))]))
+  parts=[E_('darkbrown'),L_,('clothes','outfit_toigo_suit_with_jacket_and_bowtie',CLOTH,dict(dens=1.2,dye=uvbox(dye((92,34,40),.0,.9),(.79,.22,.95,.42)))),('shoes','shoes_shoes04',LEATHER,dict(dens=.5))]),
+ drifter=dict(head=dict(relief='skin_middleage_caucasian_male.jpg',age=.30,seed=29,spots=.9,root=(.44,.26,.16),under=.85,line=1.781),race='caucasian',height=1.82,skin=skin('skin_young_caucasian_male.jpg',np.array([.80,.72,.66]),.68,3),beard=beard(1.660,1.655,.62),
+  shape={**macro('caucasian',36,'averagemuscle','minweight'),'head/head-invertedtriangular':.4,'cheek/*-cheek-inner-decr':.8,'cheek/*-cheek-bones-incr':.4,'chin/chin-prominent-incr':.3,'nose/nose-width1-decr':.3,'mouth/mouth-laugh-lines-in':.3,'expression/units/caucasian/eyebrows-%-down':.45,'expression/units/caucasian/eye-%-slit':.30,'expression/units/caucasian/mouth-compression':.2},
+  parts=[E_('green'),L_,('clothes','outfit_male_casualsuit01',CLOTH,dict(dens=.8,dye=chain(dye((108,120,130),0,1.3,where=lambda q:SS(8,22,q[...,2]-q[...,0])),uvbox(dye((92,74,55),.05,.9),(.36,.045,.725,.47),(.36,.55,.725,1))))),('shoes','shoes_shoes04',LEATHER,dict(dens=.5,dye=dye((98,68,46),0,.8)))]))
 for n,S in CAST.items():
     if len(sys.argv)<4 or n in sys.argv[3:]: person(n,S)

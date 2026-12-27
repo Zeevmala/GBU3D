@@ -1,6 +1,6 @@
 """Bake the three figures of Vesper Hollow from the CC0 MakeHuman data (npm: ara3d-data 1.4.0) to rigged GLB files.
    python3 bake.py <data assets dir> <out dir> [name]"""
-import sys,json,struct,io,gzip,numpy as np
+import sys,os,json,struct,io,gzip,numpy as np
 from PIL import Image,ImageFilter
 A,OUT=sys.argv[1].rstrip('/')+'/',sys.argv[2].rstrip('/')+'/'
 def pack(f):
@@ -60,7 +60,7 @@ def tris(sz,fv):
     return np.concatenate(T)
 def proxy(kind,P,W):
     m,a=pack('proxies/'+kind+'.pack'); r=a['refs'].reshape(-1,3).astype(int); w=a['weights'].reshape(-1,3); sc=[1 if q is None else abs(P[q[0]][i]-P[q[1]][i])/q[2] for i,q in enumerate(m['scale'])]
-    X=(P[r]*w[...,None]).sum(1)+a['offsets'].reshape(-1,3)*sc; Q=np.clip((W[r]*np.clip(w,0,1)[...,None]).sum(1),0,None); return dict(X=X,W=Q,T=tris(a['faceSizes'],a['faceVerts']),fv=a['faceVerts'].astype(int),fu=a['faceUVs'].astype(int),uv=a['uvs'].reshape(-1,2).astype(float),hide=a['deleteVerts'],mat=m.get('material') or {})
+    X=(P[r]*w[...,None]).sum(1)+a['offsets'].reshape(-1,3)*sc; Q=np.clip((W[r]*np.clip(w,0,1)[...,None]).sum(1),0,None); return dict(X=X,W=Q,T=tris(a['faceSizes'],a['faceVerts']),sz=a['faceSizes'].astype(int),fv=a['faceVerts'].astype(int),fu=a['faceUVs'].astype(int),uv=a['uvs'].reshape(-1,2).astype(float),hide=a['deleteVerts'],mat=m.get('material') or {})
 tex=lambda f:Image.open(A+'textures/'+f)
 def normals(X,F):
     n=np.zeros_like(X); f=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]])
@@ -87,6 +87,7 @@ def islands(fu,T,n):
     return np.array([f(i) for i in range(n)])
 SS=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 SKIN,CLOTH,HAIR,EYE,LEATHER,FELT=1,2,3,4,5,6
+exec(open(__file__.replace('bake.py','head.py')).read())
 def person(name,S):
     P=shape(BASE.copy(),S['shape']); body=np.unique(BA['faceVerts']); st=np.ptp(P[body][:,1]); H=S['height']/st; M=rig(P,H); W=WB.copy()
     # upper lids: weight so a 0.85 rad turn about the eye axis gives the shape's own closure
@@ -95,15 +96,18 @@ def person(name,S):
         i,d=target(f'expression/units/{race}/eye-{sd}-closure'); r=np.hypot(P[i][:,1]-e[1],P[i][:,2]-e[2]); w=np.clip(np.where(d[:,1]<0,-d[:,1],0)/(.85*np.maximum(r,.05)),0,1); k=BONES.index('lids'); W[i]*=(1-w)[:,None]; W[i,k]+=w
     parts=[]; hide=np.zeros(NV,bool)
     for kind,f,cls,o in S['parts']:
-        q=proxy(f,P,W); q.update(cls=cls,name=kind,**o); 
+        q=proxy(f,P,W); q.update(cls=cls,name=kind,**o)
+        if cls==CLOTH: finer(q,q['sz'])
         if q.get('rigid'): q['W'][:]=0; q['W'][:,BONES.index(q['rigid'])]=1
         if not q.get('nohide'): hide[q['hide']]=1
         parts.append(q)
-    T=tris(np.full(len(BA['faceVerts'])//4,4),None); fv=BA['faceVerts'].astype(int); keep=~hide[fv[T]].all(1); sk=dict(X=P,W=W,T=T[keep],fv=fv,fu=BA['faceUVs'].astype(int),uv=BA['uvs'].reshape(-1,2).astype(float),cls=SKIN,name='skin',img=S['skin'],dens=1.,mat={})
-    parts.insert(0,sk)
+    fv=BA['faceVerts'].astype(int); sk=dict(X=P,W=W,fv=fv,fu=BA['faceUVs'].astype(int),uv=BA['uvs'].reshape(-1,2).astype(float),cls=SKIN,name='skin',img=S['skin'],dens=1.,mat={}); finer(sk,np.full(len(fv)//4,4),~hide[fv.reshape(-1,4)].all(1))
+    m=sk['uv'][sk['fu'][sk['T']]].mean(1); m=(m[:,0]>.632)&(m[:,1]>.142)&(m[:,1]<.832)&~((m[:,0]<.79)&(m[:,1]<.21)); hd=dict(sk,T=sk['T'][m],cls=HEAD,name='head',all=sk['T'],auv=np.stack([(sk['uv'][:,0]-BOX[0])/(BOX[2]-BOX[0]),(BOX[3]-sk['uv'][:,1])/(BOX[3]-BOX[1])],1)); sk['all']=sk['T']; sk['T']=sk['T'][~m]
+    parts[:0]=[sk,hd]; eye=[M[4]@np.append(joint(P,f'eye.{s}____head'),1) for s in 'RL']
     # ---- atlas
     rects=[]
     for q in parts:
+        if q['cls']==HEAD or q['name']=='lashes': continue
         im=q['img'] if 'img' in q else tex(q['mat']['diffuse']); im=q['dye'](im) if 'dye' in q else im; im=im.convert('RGBA'); im=bleed(im,q['uv'],q['fu'],q['T']) if q['cls'] in(SKIN,CLOTH,LEATHER) else im; q['im']=im; q['nm']=tex(q['mat']['normal']).convert('RGB').resize(im.size) if q['mat'].get('normal') else None
         lab=islands(q['fu'],q['T'],len(q['uv'])); used=np.unique(q['fu'][q['T']]); q['cell']=np.full(len(q['uv']),-1); B=[]
         for l in np.unique(lab[used]):
@@ -137,18 +141,22 @@ def person(name,S):
     for q in parts:
         L=np.einsum('vb,bij->vij',q['W']/np.maximum(q['W'].sum(1,keepdims=True),1e-9),M); X=np.einsum('vij,vj->vi',L,np.c_[q['X'],np.ones(len(q['X']))])[:,:3]
         ax=np.abs(X[:,0]); k=SS(1.28,1.45,X[:,1])*SS(1.62,1.52,X[:,1]); o=SS(.15,.25,ax)
-        if q['cls'] in(SKIN,CLOTH): X[:,0]=np.sign(X[:,0])*(ax-.034*o*k); X[:,1]-=.020*o*k
+        if q['cls'] in(SKIN,CLOTH,HEAD): X[:,0]=np.sign(X[:,0])*(ax-.034*o*k); X[:,1]-=.020*o*k
         if 'fix' in q: X=q['fix'](X)
+        if q['cls']==EYE:      # the lens bulge is shaded, not modelled, so it cannot poke through a narrowed lid
+            e=np.where((X[:,0]<0)[:,None],eye[0][:3],eye[1][:3]); r=np.linalg.norm(X-e,axis=1); X=e+(X-e)*np.minimum(1,np.median(r)/r)[:,None]
+        if q['name']=='lashes': LASH=lash_roots(q,[k[:3] for k in eye],X); continue
         if 'keep' in q: q['T']=q['T'][q['keep'](X[q['fv'][q['T']]].mean(1))]
         if q['name']=='clothes' and 'tail' in S: TAIL=X
-        F=q['fv'][q['T']]; N=normals(X,F)
+        F=q['fv'][q['T']]; N=normals(X,q['fv'][q['all']] if 'all' in q else F)
+        if q['cls']==HEAD and not os.environ.get('GEOMETRY_ONLY'): bake_head(name,S,X,F,q['fu'][q['T']],q['uv'],eye[1])
         if q['cls']==CLOTH:      # stitch panels: snap open edges to the open edge of the neighbouring panel, and shade across the seam
             e=np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); ue,ct=np.unique(e,axis=0,return_counts=True); bv=np.unique(ue[ct==1]); lab=islands(q['fv'],q['T'],len(X)); D=np.linalg.norm(X[bv][:,None]-X[bv][None],axis=2); D[lab[bv][:,None]==lab[bv][None]]=9; j_=D.argmin(1); dm=D.min(1); ok=(dm<.004)&((N[bv]*N[bv[j_]]).sum(1)>.5)
             Y=X.copy(); Y[bv[ok]]=(X[bv[ok]]+X[bv[j_[ok]]])/2; X=Y; Z=N.copy(); al=(N[bv]*N[bv[j_]]).sum(1)>.3; g=ok&al; Z[bv[g]]=N[bv[g]]+N[bv[j_[g]]]; N=Z/np.maximum(np.linalg.norm(Z,axis=1,keepdims=True),1e-9)
         key=np.stack([q['fv'],q['fu']],1); uq,inv=np.unique(key[q['T'].ravel()],axis=0,return_inverse=True); inv=inv.ravel(); v,t=uq[:,0],uq[:,1]
         wt=q['W'][v]; top=np.argsort(-wt,1)[:,:4]; ww=np.take_along_axis(wt,top,1); ww=ww/np.maximum(ww.sum(1,keepdims=True),1e-9); ww8=np.round(ww*255).astype(int); ww8[:,0]+=255-ww8.sum(1)
-        bd=S['beard'](X[v]) if q['name']=='skin' and 'beard' in S else np.zeros(len(v))
-        O['p'].append(X[v]); O['n'].append(N[v]); O['u'].append(q['auv'][t]); O['j'].append(top); O['w'].append(ww8); O['c'].append(np.full(len(v),q['cls'])); O['b'].append(bd); I.append(inv+base); base+=len(v)
+        bd=S['beard'](X[v]) if q['name'] in('skin','head') and 'beard' in S else np.zeros(len(v))
+        O['p'].append(X[v]); O['n'].append(N[v]); O['u'].append(q['auv'][t]); O['j'].append(top); O['w'].append(ww8); O['c'].append(np.full(len(v),q['cls'])); O['b'].append(bd); O.setdefault('h',[]).append(hairmask(X[v],S['head']) if q['name']=='head' else np.zeros(len(v))); I.append(inv+base); base+=len(v)
         print(f"  {q['name']:9s} {len(inv)//3:6d} tris  y {X[v][:,1].min():.3f}..{X[v][:,1].max():.3f}  x {np.abs(X[v][:,0]).max():.3f}")
     if 'tail' in S:      # carry the jacket on down as a riding coat, taking its outline from the hem
         t=S['tail']; X=TAIL; m=(X[:,1]>t['y0']-.02)&(X[:,1]<t['y0']+.05)&(np.abs(X[:,0])<.215); a=np.arctan2(X[m][:,0],X[m][:,2]); r=np.hypot(X[m][:,0],X[m][:,2]); nu,nv=120,26; g=t['gap']; ph=np.linspace(g,2*np.pi-g,nu); q=(ph+np.pi)%(2*np.pi)-np.pi
@@ -156,16 +164,15 @@ def person(name,S):
         for _ in range(12): rr[1:-1]=(rr[:-2]+2*rr[1:-1]+rr[2:])/4
         tv=np.linspace(0,1,nv); G=np.zeros((nv,nu,3))
         for i,v in enumerate(tv):
-            f=SS(.0,.9,v); rad=(rr+.004+.050*v+f*(.020*np.sin(q*7+.6)+.011*np.sin(q*13+2+v))); G[i]=np.stack([np.sin(ph)*rad,np.full(nu,t['y0']+.012-(t['y0']-t['y1'])*v),np.cos(ph)*rad-.006*v],1)
+            f=SS(.0,.9,v); rad=(rr-.014+.040*v+.034*v*v+f*(.020*np.sin(q*7+.6)+.011*np.sin(q*13+2+v))); G[i]=np.stack([np.sin(ph)*rad,np.full(nu,t['y0']+.012-(t['y0']-t['y1'])*v),np.cos(ph)*rad-.006*v],1)
         X=G.reshape(-1,3); i,j=np.mgrid[0:nv-1,0:nu-1]; o=(i*nu+j).ravel(); F=np.concatenate([np.stack([o,o+nu,o+1],1),np.stack([o+1,o+nu,o+nu+1],1)]); N=normals(X,F)
         if (N*X*[1,0,1]).sum()<0: F=F[:,::-1]; N=-N
         w=np.zeros((len(X),4),int); v=np.repeat(tv,nu); th=np.round(SS(.12,.9,v)*.62*255); l=SS(-.09,.09,X[:,0]); w[:,1]=th*l; w[:,2]=th*(1-l); w[:,0]=255-w[:,1]-w[:,2]; jt=np.tile([BONES.index(b) for b in('hips','thighL','thighR','hips')],(len(X),1))
         cq=[p for p in parts if p['name']=='clothes'][0]; c0,c1=np.array(t['patch'][:2]),np.array(t['patch'][2:]); r=[r for r in R if r['q'] is cq and r['box'][0]<=c0[0]*cq['im'].size[0]<=r['box'][2] and r['box'][1]<=(1-c0[1])*cq['im'].size[1]<=r['box'][3]][0]
         tri=lambda z:1-np.abs(z%2-1); uv=c0+(c1-c0)*np.stack([tri(np.tile(np.linspace(0,7,nu),nv)),tri(v*3)],1); W0,H0=cq['im'].size; (x0,y0,x1,y1),(ax,ay,wd,ht)=r['box'],r['at']
         u=np.stack([(ax+(uv[:,0]*W0-x0)/(x1-x0)*wd)/AW,(ay+((1-uv[:,1])*H0-y0)/(y1-y0)*ht)/AH],1)
-        for k_,z in zip('pnujwcb',(X,N,u,jt,w,np.full(len(X),CLOTH),np.zeros(len(X)))): O[k_].append(z)
+        for k_,z in zip('pnujwcbh',(X,N,u,jt,w,np.full(len(X),CLOTH),np.zeros(len(X)),np.zeros(len(X)))): O[k_].append(z)
         O.setdefault('s',{})[base]=SS(.05,1,v); I.append(F.ravel()+base); base+=len(X)
-    eye=[M[4]@np.append(joint(P,f'eye.{s}____head'),1) for s in 'RL']
     sway=np.zeros(base)
     for o,z in O.get('s',{}).items(): sway[o:o+len(z)]=z
     p,n,u,jn,w,c,b=[np.concatenate(O[k]) for k in 'pnujwcb']; idx=np.concatenate(I).astype('<u2' if base<65536 else '<u4')
@@ -176,19 +183,19 @@ def person(name,S):
         if norm: d['normalized']=True
         if mm: d['min'],d['max']=a.min(0).tolist(),a.max(0).tolist()
         AC.append(d); return len(AC)-1
-    at4=dict(POSITION=add(p.astype('<f4'),5126,'VEC3',mm=True),NORMAL=add(np.c_[np.round(n*127),np.zeros(len(n))].astype('i1')[:,:4].copy(),5120,'VEC3',True),TEXCOORD_0=add(np.round(np.clip(u,0,1)*65535).astype('<u2'),5123,'VEC2',True),JOINTS_0=add(jn.astype('u1'),5121,'VEC4'),WEIGHTS_0=add(w.astype('u1'),5121,'VEC4',True),_KIND=add(np.c_[c,np.round(b*255),np.round(sway*255),np.zeros(len(c))].astype('u1'),5121,'VEC4'))
-    V[1]['byteStride']=4; ix=add(idx,5123 if idx.dtype.itemsize==2 else 5125,'SCALAR',tgt=34963)
+    at4=dict(POSITION=add(p.astype('<f4'),5126,'VEC3',mm=True),NORMAL=add(np.c_[np.round(n*32767),np.zeros(len(n))].astype('<i2')[:,:4].copy(),5122,'VEC3',True),TEXCOORD_0=add(np.round(np.clip(u,0,1)*65535).astype('<u2'),5123,'VEC2',True),JOINTS_0=add(jn.astype('u1'),5121,'VEC4'),WEIGHTS_0=add(w.astype('u1'),5121,'VEC4',True),_KIND=add(np.c_[c,np.round(b*255),np.round(sway*255),np.round(np.concatenate(O['h'])*255)].astype('u1'),5121,'VEC4'))
+    V[1]['byteStride']=8; ix=add(idx,5123 if idx.dtype.itemsize==2 else 5125,'SCALAR',tgt=34963)
     def img(i,**o): 
         f=io.BytesIO(); i.save(f,'WEBP',method=6,**o); 
         while len(B)%4: B.append(0)
         V.append(dict(buffer=0,byteOffset=len(B),byteLength=f.tell())); B.extend(f.getvalue()); return dict(bufferView=len(V)-1,mimeType='image/webp')
     ims=[img(at,quality=88,alpha_quality=90),img(nm,quality=86)]
     nodes=[dict(mesh=0,name=name)]
-    g=dict(asset=dict(version='2.0',generator='Vesper Hollow bake.py',copyright='CC0 1.0, derived from MakeHuman'),extensionsUsed=['EXT_texture_webp'],extensionsRequired=['EXT_texture_webp'],scene=0,scenes=[dict(nodes=[0])],nodes=nodes,meshes=[dict(primitives=[dict(attributes=at4,indices=ix,material=0)])],materials=[dict(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0),normalTexture=dict(index=1),alphaMode='MASK',doubleSided=True)],textures=[dict(extensions=dict(EXT_texture_webp=dict(source=i))) for i in(0,1)],images=ims,accessors=AC,bufferViews=V,extras=dict(bones=BONES,eyeR=eye[0][:3].round(5).tolist(),eyeL=eye[1][:3].round(5).tolist()))
+    g=dict(asset=dict(version='2.0',generator='Vesper Hollow bake.py',copyright='CC0 1.0, derived from MakeHuman'),extensionsUsed=['EXT_texture_webp'],extensionsRequired=['EXT_texture_webp'],scene=0,scenes=[dict(nodes=[0])],nodes=nodes,meshes=[dict(primitives=[dict(attributes=at4,indices=ix,material=0)])],materials=[dict(pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0),normalTexture=dict(index=1),alphaMode='MASK',doubleSided=True)],textures=[dict(extensions=dict(EXT_texture_webp=dict(source=i))) for i in(0,1)],images=ims,accessors=AC,bufferViews=V,extras=dict(bones=BONES,eyeR=eye[0][:3].round(5).tolist(),eyeL=eye[1][:3].round(5).tolist(),lash=LASH))
     while len(B)%4: B.append(0)
     g['buffers']=[dict(byteLength=len(B))]; js=json.dumps(g,separators=(',',':')).encode(); js+=b' '*(-len(js)%4)
     open(OUT+name+'.glb','wb').write(struct.pack('<III',0x46546C67,2,12+8+len(js)+8+len(B))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(B),0x004E4942)+bytes(B))
-    at.convert('RGB').resize((1024,512)).save(OUT+name+'_atlas.jpg'); print(name,'tris',len(idx)//3,'verts',base,'atlas scale %.2f'%scl,'bytes',28+len(js)+len(B),'eyes',eye[1][:3].round(4))
+    print(name,'tris',len(idx)//3,'verts',base,'atlas scale %.2f'%scl,'bytes',28+len(js)+len(B),'eyes',eye[1][:3].round(4))
 def macro(race,age,mus='averagemuscle',wt='averageweight'):
     o=max(0,min(1,(age-25)/65)); R={f'macrodetails/{race}-male-young':1-o,f'macrodetails/{race}-male-old':o}
     for a,w in(('young',1-o),('old',o)):
