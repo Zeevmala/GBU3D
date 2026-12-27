@@ -705,7 +705,7 @@ async function main() {
     const r = mulberry(19), tx = sprig, A = new THREE.Vector3(), B = new THREE.Vector3(), O = new THREE.Vector3();
     const dice = r, tape = [], crown = low => { let k = 0; const b = new Builder(), r = low ? () => tape[k++] : () => (tape.push(dice()), tape.at(-1));   // same crown, fewer and larger cards
     for (let i = 0; i < 62; i++) {
-      const y = 1 - 2 * (i + .5) / 62, a = i * 2.39996, k = Math.sqrt(1 - y * y), rad = i % 4 ? .43 : .22, wob = .72 + r() * .5, cx = Math.cos(a) * k * rad * wob, cy = .60 + y * .34 * wob, cz = Math.sin(a) * k * rad * wob, sz = (.15 + r() * .11) * (low ? 1.36 : 1);
+      const y = 1 - 2 * (i + .5) / 62, a = i * 2.39996, k = Math.sqrt(1 - y * y), rad = i % 4 ? .43 : .22, wob = .72 + r() * .5, cx = Math.cos(a) * k * rad * wob, cy = .52 + y * .47 * wob, cz = Math.sin(a) * k * rad * wob, sz = (.15 + r() * .11) * (low ? 1.36 : 1);
       A.set(r() - .5, r() - .5, r() - .5).normalize(); B.set(r() - .5, r() - .5, r() - .5).cross(A).normalize(); O.set(cx, cy - .45, cz).normalize();
       const g = new THREE.BufferGeometry(), P = [], N = [], sh = mix(.50, 1, ss(.25, .95, cy)) * (.8 + r() * .4); if (low && i & 1) continue; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(cx + (A.x * u + B.x * v) * sz, cy + (A.y * u + B.y * v) * sz, cz + (A.z * u + B.z * v) * sz); N.push(O.x, O.y, O.z); }
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1].map((v, k) => v / 2 + (k & 1 ? (i >> 1 & 1) : (i & 1)) / 2), 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -811,7 +811,7 @@ async function main() {
 
   /* ───────────────────────────── 7. Duelists ───────────────────────────── */
   msg.textContent = 'Calling the three of them…'; await tick();
-  const gltf = new GLTFLoader(), CAST = Object.fromEntries(await Promise.all(['marshal', 'surveyor', 'drifter'].map(async n => { const g = await gltf.parseAsync(await asset(n + '.glb'), ''); let m; g.scene.traverse(o => { if (o.isMesh) m = o; }); m.geometry.setAttribute('aKind', m.geometry.attributes._kind); m.geometry.deleteAttribute('_kind'); Object.assign(g.parser.json.extras, { marshal: { stub: [.72, .72, .74], iris: [.13, .19, .22], brim: 1 }, surveyor: { stub: [.8, .82, .88], iris: [.085, .045, .022], brim: .8 }, drifter: { stub: [.66, .50, .42], iris: [.062, .072, .046], brim: 0 } }[n]); const plain = async (f, red) => { const t = await picture(f, !red); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (red) { t.format = THREE.RedFormat; t.unpackAlignment = 1; } return t; };
+  const gltf = new GLTFLoader(), CAST = Object.fromEntries(await Promise.all(['marshal', 'surveyor', 'drifter'].map(async n => { const g = await gltf.parseAsync(await asset(n + '.glb'), ''); let m; g.scene.traverse(o => { if (o.isMesh) m = o; }); m.geometry.setAttribute('aKind', m.geometry.attributes._kind); m.geometry.deleteAttribute('_kind'); Object.assign(g.parser.json.extras, { marshal: { stub: [.72, .72, .74], iris: [.13, .19, .22], brim: 1, lid: [-.06, -.36] }, surveyor: { stub: [.8, .82, .88], iris: [.085, .045, .022], brim: .8, lid: [.02, -.45] }, drifter: { stub: [.66, .50, .42], iris: [.062, .072, .046], brim: 0, lid: [.02, -.34] } }[n]); const plain = async (f, red) => { const t = await picture(f, !red); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; if (red) { t.format = THREE.RedFormat; t.unpackAlignment = 1; } return t; };
     return [n, { head: await plain(n + '_head_c.webp'), relief: await plain(n + '_head_n.webp', true), geo: m.geometry, map: m.material.map, nrm: m.material.normalMap, info: g.parser.json.extras }]; })));
   const atlas = characterAtlas();
   const swayU = { uTime };
@@ -823,7 +823,7 @@ async function main() {
   const inCell = (...names) => names.map(n => { const [x, y, w, h] = CELL[n]; return `(step(${(x / AT).toFixed(5)},vMapUv.x)*step(vMapUv.x,${((x + w) / AT).toFixed(5)})*step(${(1 - (y + h) / AT).toFixed(5)},vMapUv.y)*step(vMapUv.y,${(1 - y / AT).toFixed(5)}))`; }).join('+');
   /** Close-up shading for the figures: metric cloth folds from bind-pose noise, and red scatter at the skin terminator. */
   const patchFigure = mat => { const base = mat.onBeforeCompile; mat.onBeforeCompile = s => { base(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position;');
+    s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0\nif (position.y > 1.70) vDirectionalShadowCoord[0].z -= .00010;\n#endif').replace('#include <common>', '#include <common>\nvarying vec3 vBP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBP = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vBP;
       float h3(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -835,7 +835,7 @@ async function main() {
       .replace('#include <map_fragment>', `#include <map_fragment>
         float mCloth = min(1.,${inCell('cloth', 'blanket')})*smoothstep(1.62,1.56,vBP.y), mHat = smoothstep(1.70,1.76,vBP.y)*min(1.,${inCell('cloth')}), mSkin = min(1.,${inCell('skin')}), hF = mCloth > 0. ? fold(vBP) : 0.;
         float mLea = min(1.,${inCell('leather')}); if (mLea > .5) { float gr = n3(vBP*620.)*.6+n3(vBP*1400.)*.4, wear = n3(vBP*42.)*.6+n3(vBP*130.)*.4; diffuseColor.rgb = vec3((.62+.30*gr)*(.72+.45*wear)); hF = gr*.00016+wear*.0004; }
-        if (mHat > .5) { float ft = n3(vBP*760.)*.5+n3(vBP*1900.)*.5, bl = n3(vBP*28.)*.6+n3(vBP*75.)*.4, dust = smoothstep(.45,.75,n3(vBP*17.+3.)); diffuseColor.rgb = vec3((.70+.30*ft)*(.80+.34*bl))*mix(vec3(1.),vec3(1.10,1.02,.90),dust*.6); hF = ft*.00022+bl*.0012; }
+        if (mHat > .5) { float ft = n3(vBP*760.)*.5+n3(vBP*1900.)*.5, bl = n3(vBP*28.)*.6+n3(vBP*75.)*.4, dust = smoothstep(.45,.75,n3(vBP*17.+3.)); diffuseColor.rgb = vec3((.70+.30*ft)*(.80+.34*bl))*mix(vec3(1.),vec3(1.10,1.02,.90),dust*.6); hF = ft*.00010+bl*.0010; float swt = smoothstep(1.812,1.790,vBP.y+.006*bl)*smoothstep(1.770,1.778,vBP.y); diffuseColor.rgb *= 1.-.34*swt; }
         diffuseColor.rgb *= mix(1., mix(.82,1.05,smoothstep(.0006,.0070,hF)), mCloth*(1.-mHat));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(mix(normal, nonPerturbedNormal, max(mHat,mLea)));
@@ -868,7 +868,7 @@ async function main() {
   const castMat = (C, age) => {
     for (const t of [C.map, C.nrm]) { t.anisotropy = 8; t.needsUpdate = true; }
     const m = new THREE.MeshStandardMaterial({ map: C.map, normalMap: C.nrm, roughness: 1, metalness: 0, side: THREE.DoubleSide });
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime, uShadow, uSeed, uHeadC: { value: C.head }, uHeadN: { value: C.relief }, uEyeL: { value: new THREE.Vector3(...C.info.eyeL) }, uEyeR: { value: new THREE.Vector3(...C.info.eyeR) }, uIris: { value: new THREE.Color(...C.info.iris) }, uHat: { value: C.info.brim }, uBeard: { value: new THREE.Color(...C.info.stub) } });
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime, uShadow, uSeed, uHeadC: { value: C.head }, uHeadN: { value: C.relief }, uEyeL: { value: new THREE.Vector3(...C.info.eyeL) }, uEyeR: { value: new THREE.Vector3(...C.info.eyeR) }, uIris: { value: new THREE.Color(...C.info.iris) }, uHat: { value: C.info.brim }, uLid: { value: new THREE.Vector4(...C.info.lid) }, uBeard: { value: new THREE.Color(...C.info.stub) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aKind; uniform float uTime; varying vec3 vBP, vAx; varying vec4 vK;')
         .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
           #ifdef USE_SKINNING
@@ -877,7 +877,7 @@ async function main() {
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vBP = position; vK = aKind; { float a = aKind.z/255.*1.2, g = .55+.45*sin(uTime*.43+position.x*.5), p = uTime*2.1+position.x*6.+position.z*4.-position.y*5.; transformed += a*g*vec3(sin(p)*.030+.018,abs(sin(p*.5))*.006,cos(p*.83+1.)*.028+.010); }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vBP, vAx; varying vec4 vK; uniform sampler2D uHeadC, uHeadN; uniform vec3 uEyeL, uEyeR, uIris, uBeard; uniform float uHat;
+        varying vec3 vBP, vAx; varying vec4 vK; uniform sampler2D uHeadC, uHeadN; uniform vec3 uEyeL, uEyeR, uIris, uBeard; uniform float uHat; uniform vec4 uLid;
         float h3(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
         float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
         float is(float k){ return step(abs(vK.x-k),.5); }
@@ -900,7 +900,7 @@ async function main() {
               float fib = n3(vec3(q.xy*17.,r*7.+sign(vBP.x)*9.))*.6+n3(vec3(q.xy*41.,r*11.))*.4, col = smoothstep(.12,.0,abs(r-.235-.05*(n3(vec3(q.xy*7.,3.))-.5)));
               vec3 ir = uIris*(.35+1.35*fib*fib)+uIris.brg*0.; ir = mix(ir, vec3(.17,.105,.050)*(.5+fib), col*.36); ir *= mix(1.,.16,smoothstep(R0-.12,R0,r)); ir = mix(vec3(.004), ir, smoothstep(P0-.012,P0+.018,r));
               float v1 = 1.-abs(n3(vec3(q.xy*9.,r*6.)+n3(gEye*14.)*1.4)*2.-1.), v2 = 1.-abs(n3(gEye*vec3(9.,26.,9.)+4.)*2.-1.), vein = pow(v1,9.)*.8+pow(v2,12.)*.7; vec3 wh = mix(vec3(.30,.245,.205), vec3(.27,.085,.055), clamp(vein*smoothstep(.42,.80,r)*.85+smoothstep(.62,.98,nose)*.65+smoothstep(.75,1.,r)*.25,0.,.85));
-              gIr = smoothstep(R0+.015,R0-.03,r); diffuseColor = vec4(mix(wh,ir,gIr),1.); gCav = smoothstep(.50,.02,gEye.y)*smoothstep(-.75,-.30,gEye.y)*smoothstep(1.02,.72,r); gCav = .22+.78*gCav; } }`)
+              gIr = smoothstep(R0+.015,R0-.03,r); diffuseColor = vec4(mix(wh,ir,gIr),1.); float lx = gEye.x*gEye.x*1.3, lt = mix(uLid.x,-.24,lx), lb = mix(uLid.y,-.25,lx); gCav = smoothstep(lt+.03,mix(lt,lb,.55),gEye.y)*smoothstep(1.05,.72,r); gCav = .26+.74*gCav; gLip = exp(-pow((gEye.y-lb-.035)/.022,2.))*(1.-gIr*.3); } }`)
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor = gS > .5 ? .50 : gE > .5 ? .07 : gL > .5 ? .48 : .93;`)
         .replace('#include <normal_fragment_maps>', `
           { vec3 g0 = normal, mapN = texture2D(normalMap, vNormalMapUv).xyz*2.-1.; if (gHd > .5) { vec2 n2 = (vec2(texture2D(uHeadN, vec2(vMapUv.x/3.,vMapUv.y)).r, texture2D(uHeadN, vec2((vMapUv.x+1.)/3.,vMapUv.y)).r)*255.-128.)/127./1.25; mapN = vec3(n2, sqrt(max(.05,1.-dot(n2,n2)))); }
@@ -909,16 +909,16 @@ async function main() {
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           float brim = 1.-uHat*smoothstep(1.700,1.775,vBP.y)*.62; vec3 geo = nonPerturbedNormal, L0 = directionalLights[0].direction, C0 = directionalLights[0].color;
           if (gS > .5) {
-            vec3 sh = softSun(.0045, vec3(.0021,.0010,.0006)), V = geometryViewDir, nR = normalize(mix(geo,normal,.55)), nG = normalize(mix(geo,normal,.72)), nB = normalize(mix(geo,normal,.92));
-            vec3 nl = vec3(dot(nR,L0),dot(nG,L0),dot(nB,L0)), wr = vec3(.17,.070,.040); nl = max((nl+wr)/(1.+wr),0.); nl = mix(nl*nl,nl,.72);
-            float thin = gHd*smoothstep(.071,.080,abs(vBP.x))*smoothstep(1.66,1.68,vBP.y); vec3 glow = vec3(.42,.085,.035)*thin*saturate(dot(-geo,L0)+.15)*.30;
+            vec3 sh = softSun(.0045, vec3(.0015,.0009,.0006)), V = geometryViewDir, nR = normalize(mix(geo,normal,.55)), nG = normalize(mix(geo,normal,.72)), nB = normalize(mix(geo,normal,.92));
+            vec3 nl = vec3(dot(nR,L0),dot(nG,L0),dot(nB,L0)), wr = vec3(.13,.065,.042); nl = max((nl+wr)/(1.+wr),0.); nl = mix(nl*nl,nl,.72);
+            float thin = gHd*smoothstep(.071,.080,abs(vBP.x))*smoothstep(1.66,1.68,vBP.y); vec3 glow = vec3(.42,.085,.035)*thin*saturate(dot(-geo,L0)+.15)*.13;
             reflectedLight.directDiffuse = diffuseColor.rgb*RECIPROCAL_PI*C0*(nl*sh*mix(vec3(1.),vec3(gCav),.35)+glow);
-            float dn = dot(fwidth(normal),vec3(1.)), r0 = mix(.47,.335,gOil); r0 = mix(r0,.36,gLip); r0 = sqrt(sqrt(min(1.,pow(r0,4.)+.05*dn*dn))); float sp = (.60*lobe(normal,L0,V,r0)+.40*lobe(normalize(mix(geo,normal,.7)),L0,V,.66))*mix(1.,1.6,gOil)*gCav*gCav;
+            float dn = dot(fwidth(normal),vec3(1.)), r0 = mix(.45,.32,gOil)+(n3(vBP*520.)-.5)*.10; r0 = mix(r0,.36,gLip); r0 = sqrt(sqrt(min(1.,pow(r0,4.)+.05*dn*dn))); float sp = (.60*lobe(normal,L0,V,r0)+.40*lobe(normalize(mix(geo,normal,.7)),L0,V,.66))*mix(1.,1.6,gOil)*gCav*gCav;
             reflectedLight.directSpecular = C0*sp*sh.g*(gHd > .5 ? 1. : .6); reflectedLight.indirectDiffuse *= mix(vec3(gCav),vec3(1.),vec3(.45,.2,.15))*brim; reflectedLight.indirectSpecular *= gCav*gCav*brim*.8;
           } else if (gE > .5) {
             float sh = softSun(.0012, vec3(.001)).g; vec3 ax = normalize(vAx), cup = normalize(mix(geo, 2.*ax-geo, gIr*.8)); reflectedLight.directDiffuse = diffuseColor.rgb*RECIPROCAL_PI*C0*saturate(dot(cup,L0)*.85+.15)*sh*gCav*mix(1.,1.15,gIr); reflectedLight.indirectDiffuse *= gCav*mix(.75,1.0,gIr); reflectedLight.indirectSpecular *= smoothstep(.2,.8,gCav)*1.6;
-            vec3 Rf = reflect(-geometryViewDir,normal), up = (viewMatrix*vec4(0.,1.,0.,0.)).xyz, cd = normalize(geometryViewDir*.62+up*.42+L0*.34), cx = normalize(cross(up,cd)), cy = cross(cd,cx); vec2 w = vec2(dot(Rf,cx),dot(Rf,cy)); float win = smoothstep(.15,.11,abs(w.x))*smoothstep(.19,.14,abs(w.y))*step(0.,dot(Rf,cd));   // the bright open sky a camera sees in a wet eye
-            reflectedLight.directSpecular += vec3(1.,.95,.86)*win*.85*smoothstep(.15,.5,gCav);
+            vec2 w = gEye.xy-vec2(.09+dot(geometryViewDir,normalize(cross(vec3(0.,1.,0.),ax)))*.22, mix(uLid.x,uLid.y,.40)); float win = smoothstep(1.15,.55,length(w*vec2(1./.050,1./.034))+.35*(n3(vBP*1500.)-.5))+.28*smoothstep(1.2,.4,length((w+vec2(.19,.035))*vec2(1./.055,1./.020)));   // the bright open sky a camera sees in a wet eye
+            reflectedLight.directSpecular += vec3(1.,.95,.86)*win*.62 + vec3(.80,.72,.64)*gLip*.09;
           }
           { float rim = pow(1.-saturate(dot(normal,geometryViewDir)),3.); reflectedLight.indirectDiffuse += is(2.)*rim*diffuseColor.rgb*vec3(.5,.45,.4); }`);
     };
@@ -929,7 +929,7 @@ async function main() {
   const STRAND = `attribute vec3 aTan; attribute vec4 aStr; attribute vec3 aHue; uniform float uGauge; varying vec3 vT, vHue; varying vec3 vS;`;
   const strandBody = shadow => `
     vec4 mvPosition = modelViewMatrix*vec4(position,1.); vec3 T_ = normalize((modelViewMatrix*vec4(aTan,0.)).xyz);
-    float px = ${shadow ? '.00030' : 'length(mvPosition.xyz)/(projectionMatrix[1][1]*uGauge)'}, w0 = aStr.y, wd = max(w0, px*${shadow ? '1.' : '.40'}), keep = step(aStr.w, w0/wd*1.15);
+    float px = ${shadow ? '.00030' : 'length(mvPosition.xyz)/(projectionMatrix[1][1]*uGauge)'}, w0 = aStr.y, wd = max(w0, px*${shadow ? '1.' : 'mix(.26,.80,smoothstep(.002,.010,px))'}), keep = step(aStr.w, w0/wd*${shadow ? '1.15' : 'mix(1.15,3.5,smoothstep(.002,.010,px))'});
     vec3 side = normalize(cross(T_, ${shadow ? 'vec3(0.,0.,1.)' : 'normalize(-mvPosition.xyz)'})); mvPosition.xyz += side*aStr.x*wd*keep*mix(1.,.25,smoothstep(.55,1.,aStr.z)); gl_Position = projectionMatrix*mvPosition;`;
   const strandMat = o => { const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, { uGauge, uShadow, uSeed, uGloss: { value: o.gloss ?? 1 }, uShade: { value: o.shade ?? 1 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + STRAND).replace('#include <project_vertex>', strandBody(false) + ' vT = T_; vS = vec3(aStr.x,aStr.z,aStr.w); vHue = aHue;');
@@ -937,7 +937,7 @@ async function main() {
       .replace('#include <color_fragment>', 'diffuseColor.rgb = vHue;').replace('#include <normal_fragment_begin>', `vec3 vv = normalize(vViewPosition), tt = normalize(vT), sd = normalize(cross(tt,vv)); vec3 normal = normalize(cross(sd,tt)+sd*vS.x*.85); if (dot(normal,vv) < 0.) normal = -normal; vec3 nonPerturbedNormal = normal;`).replace('#include <normal_fragment_maps>', '')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         { vec3 L = directionalLights[0].direction, C0 = directionalLights[0].color, V = geometryViewDir, H = normalize(L+V); float sh = softSun(.0060, vec3(.0035)).r, tl = dot(tt,L), sl = sqrt(max(0.,1.-tl*tl)), root = mix(uShade,1.,smoothstep(.0,.55,vS.y));
-          float s1 = dot(normalize(tt+normal*.09),H), s2 = dot(normalize(tt-normal*.14),H); vec3 R = vec3(.045)*pow(max(0.,1.-s1*s1),90.)*uGloss, TRT = vHue*.55*pow(max(0.,1.-s2*s2),18.)*uGloss; float fwd = pow(saturate(dot(-V,L)),4.);
+          float s1 = dot(normalize(tt+normal*.09),H), s2 = dot(normalize(tt-normal*.14),H); vec3 R = vec3(.045)*pow(max(0.,1.-s1*s1),90.)*uGloss, TRT = vHue*.42*pow(max(0.,1.-s2*s2),18.)*uGloss; float fwd = pow(saturate(dot(-V,L)),4.);
           reflectedLight.directDiffuse = C0*sh*root*vHue*(RECIPROCAL_PI*sl*(.62+.38*saturate(dot(normal,L)))+fwd*.35*sl); reflectedLight.directSpecular = C0*sh*root*(R+TRT)*(.5+.5*saturate(dot(normal,L)+.3)); reflectedLight.indirectDiffuse *= root*.9; reflectedLight.indirectSpecular *= .15; }`); }; return m; };
   const strandDepth = new THREE.ShaderMaterial({ uniforms: { uGauge }, side: THREE.DoubleSide, vertexShader: `${STRAND} varying vec2 vZ; void main(){ ${strandBody(true)} vT = T_; vHue = aHue; vS = vec3(0.); vZ = gl_Position.zw; }`, fragmentShader: `#include <packing>\nvarying vec2 vZ; void main(){ gl_FragColor = packDepthToRGBA(.5*vZ.x/vZ.y+.5); }` });
   /** strands: [{ p: [[x,y,z],…], w, c:[r,g,b], tip:[r,g,b] }] in rest-pose metres. */
@@ -964,7 +964,7 @@ async function main() {
   /** Grow strands. o: n, seed, den, len(p), wid, col[], dir(p), lift, sag, wave, clump, seg */
   function groom(C, o) {
     const seg = o.seg ?? 6, pts = scatterOn(C, o.n, o.seed, o.den), K = o.clump ? pts.filter((_, i) => i % o.clump === 0) : null, out = [], cols = o.col.map(lin), cell = new Map(), key = p => (p[0] * 160 | 0) + ',' + (p[1] * 160 | 0) + ',' + (p[2] * 160 | 0); K?.forEach(k => { const q = key(k.p); (cell.get(q) || cell.set(q, []).get(q)).push(k); });
-    const grow = (h, r) => { const L = o.len(h.p, r) * (.72 + r() * .5), d0 = o.dir(h.p, h.n, r), t = nrm3(d0.map((x, c) => x - h.n[c] * dot3(d0, h.n))), j = o.stray ?? .18; let d = nrm3(t.map((x, c) => x + h.n[c] * (o.rise ?? .35) + (r() - .5) * j)), q = h.p.map((x, c) => x - h.n[c] * .0004), P = [q]; const ph = r() * 6.28, wv = (o.wave ?? 0) * (.6 + r() * .8), fq = o.freq ?? 5; for (let a = 1; a <= seg; a++) { const u = a / seg; let dd = d; if (o.skull) { const N = nrm3([q[0], q[1] - 1.735, q[2] + .012]), e = o.dir(q, N, r), z = dot3(e, N); dd = nrm3(e.map((x, c) => x - N[c] * (z + (o.press ?? 0)))); } d = nrm3(d.map((x, c) => x * .62 + dd[c] * .38 + (c === 1 ? -(o.sag ?? 0) * u : 0))); const s = L / seg, k = Math.cos(ph + u * fq) * wv * s, k2 = Math.sin(ph * 1.7 + u * fq * .8) * wv * s; q = [q[0] + d[0] * s + t[1] * k, q[1] + d[1] * s + k2, q[2] + d[2] * s - t[0] * k]; if (o.skull) q = o.skull([...q], (o.lift ?? .002) * Math.sin(Math.min(1, u * 1.4) * 1.57) * (.25 + r.lay)); P.push(q); } return P; };
+    const grow = (h, r) => { const L = o.len(h.p, r) * (.72 + r() * .5), d0 = o.dir(h.p, h.n, r), t = nrm3(d0.map((x, c) => x - h.n[c] * dot3(d0, h.n))), j = o.stray ?? .18; let d = nrm3(t.map((x, c) => x + h.n[c] * (o.rise ?? .35) + (r() - .5) * j)), q = h.p.map((x, c) => x - h.n[c] * .0004), P = [q]; const ph = r() * 6.28, wv = (o.wave ?? 0) * (.6 + r() * .8), fq = o.freq ?? 5; for (let a = 1; a <= seg; a++) { const u = a / seg; let dd = d; if (o.skull) { const N = nrm3([q[0], q[1] - 1.735, q[2] + .012]), e = o.dir(q, N, r), z = dot3(e, N); dd = nrm3(e.map((x, c) => x - N[c] * (z + (o.press ?? 0)))); } d = nrm3(d.map((x, c) => x * .62 + dd[c] * .38 + (c === 1 ? -(o.sag ?? 0) * u : 0))); const s = L / seg, k = Math.cos(ph + u * fq) * wv * s, k2 = Math.sin(ph * 1.7 + u * fq * .8) * wv * s; q = [q[0] + d[0] * s + t[1] * k, q[1] + d[1] * s + k2, q[2] + d[2] * s - t[0] * k]; if (o.skull) q = o.skull([...q], (o.lift ?? .002) * Math.sin(Math.min(1, u * 1.4) * 1.57) * (.25 + r.lay)); if (Math.abs(q[0]) > .0715 && q[1] > 1.672 && q[1] < 1.742 && q[2] > -.029 && q[2] < .004) q = P[a - 1].map((x, c) => x + d[c] * 2e-5); P.push(q); } return P; };
     for (const h of pts) { const r = h.r; r.lay = r(); const P = grow(h, r), c = cols[r() * cols.length | 0], m = .72 + r() * .55;
       if (K) { let best = null, bd = 9e9; const [x, y, z] = h.p.map(v => v * 160 | 0); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let e = -1; e < 2; e++) for (const k of cell.get((x + a) + ',' + (y + b) + ',' + (z + e)) || []) { const D = (k.p[0] - h.p[0]) ** 2 + (k.p[1] - h.p[1]) ** 2 + (k.p[2] - h.p[2]) ** 2; if (D < bd) bd = D, best = k; } if (best && best !== h) { if (!best.path) { best.path = grow(best, r); } const g = (o.gather ?? .7) * (.6 + r() * .5); for (let a = 1; a <= seg; a++) { const e = Math.min(1, g * (a / seg) ** 1.2); P[a] = P[a].map((v, c2) => mix(v, best.path[a][c2], e)); } } }
       out.push({ p: P, w: o.wid * (.75 + r() * .5), c: c.map(v => v * m * mix(.9, o.dark ?? .6, ss(.35, 1, h.d))), tip: c.map(v => v * m * 1.08) }); }
@@ -1004,24 +1004,24 @@ async function main() {
   const hueOf = (hex, r) => '#' + _c.set(hex).multiplyScalar(.62 + r() * .85).getHexString();
   /* Grooms. Rest-pose face: eyes at y 1.721, mouth 1.655, brows 1.733, nose tip z .10. */
   const sgn = Math.sign, bell1 = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
-  const swept = p => { const s = sgn(p[0]) || 1, sideK = ss(.045, .070, Math.abs(p[0])); return [s * .25 * (1 - sideK), mix(.35, -.75, sideK), -1]; };
+  const swept = p => { const s = sgn(p[0]) || 1, sideK = ss(.045, .070, Math.abs(p[0])); if (p[2] > -.006 && p[1] < 1.757 && sideK > .3) return [s * .1, -1, -.12]; return [s * .25 * (1 - sideK), mix(.35, -.75, sideK), -1]; };
   const beardFlow = (p, n, r) => { const lip = p[1] > 1.657 && Math.abs(p[0]) < .036 && p[2] > .055; return lip ? [sgn(p[0]) * (.55 + Math.abs(p[0]) * 14), -1, .2] : [p[0] * 5 + (r() - .5) * .5, -1, .25]; };
   const GROOM = {
     marshal(C, f) {
-      const sk = skullOf(C); addStrands(f, groom(C, { n: 26000, seed: 5, den: (p, b, h) => h * (p[1] < 1.785 ? 1 : 0), len: p => mix(.026, .010, Math.max(ss(1.70, 1.64, p[1]), ss(-.004, .012, p[2]))), wid: .000042, col: ['#b9b0a4', '#8f867b', '#cfc7ba', '#6f675e'], dir: swept, skull: sk, lift: .0050, rise: .30, press: .16, sag: .15, clump: 14, gather: .55, stray: .22 }), 'head', { gloss: .8, shade: .7 });
-      addStrands(f, groom(C, { n: 16000, seed: 6, den: (p, b) => b, len: () => .0024, wid: .000034, col: ['#8d8378', '#6d645a', '#a89f94', '#4a433c'], dir: beardFlow, rise: .7, stray: .5, seg: 3 }), 'head', { shade: .8, gloss: .22 });
+      const sk = skullOf(C); addStrands(f, groom(C, { n: 62000, seed: 5, den: (p, b, h) => h * (p[1] < 1.785 ? 1 : 0) * (p[2] > -.008 ? ss(1.672, 1.700, p[1]) : 1), len: (p, r) => mix(.026, .010, Math.max(ss(1.70, 1.64, p[1]), ss(-.012, .004, p[2]))) * (p[2] > -.006 ? .5 + .6 * r() : 1), wid: .000046, col: ['#a69d92', '#857c72', '#bdb5a9', '#6a625a'], dir: swept, skull: sk, lift: .0040, rise: .30, press: .16, sag: .15, clump: 14, gather: .55, stray: .22 }), 'head', { gloss: .8, shade: .7 });
+      addStrands(f, groom(C, { n: 34000, seed: 6, den: (p, b) => b, len: (p, r) => .0008 + .0018 * r(), wid: .000027, col: ['#776d63', '#5c544b', '#8f867b', '#40392f'], dir: beardFlow, rise: .5, stray: .7, seg: 3 }), 'head', { shade: .8, gloss: .08 });
       brows(C, f, { y: 1.7335, col: ['#a89e92', '#6d645a', '#8a8074'], n: 1900, len: .0095 }); lashes(C, f, '#4a3a30');
     },
     surveyor(C, f) {
-      const sk = skullOf(C); addStrands(f, groom(C, { n: 26000, seed: 7, den: (p, b, h) => h * (p[1] < 1.79 ? 1 : 0), len: () => .008, wid: .000040, col: ['#7e7973', '#a49e97', '#4a4642'], dir: swept, skull: sk, lift: .004, rise: .9, wave: 2.2, freq: 9, stray: .6 }), 'head', { gloss: .4, shade: .7 });
-      addStrands(f, groom(C, { n: 38000, seed: 11, den: (p, b) => b, len: p => .011 + .017 * ss(1.655, 1.615, p[1]) * ss(.03, .07, p[2]) - (p[1] > 1.657 ? .002 : 0), wid: .000046, col: ['#a8a29a', '#7f7973', '#cbc5bc', '#4b4642'], dir: beardFlow, rise: .55, sag: .35, wave: 1.1, freq: 8, clump: 22, gather: .75, stray: .4, seg: 8 }), 'head', { gloss: .55, shade: .5 });
+      const sk = skullOf(C); addStrands(f, groom(C, { n: 48000, seed: 7, den: (p, b, h) => h * (p[1] < 1.79 ? 1 : 0), len: () => .008, wid: .000040, col: ['#7e7973', '#a49e97', '#4a4642'], dir: swept, skull: sk, lift: .004, rise: .7, wave: 1.5, freq: 6, stray: .5, seg: 9 }), 'head', { gloss: .4, shade: .7 });
+      addStrands(f, groom(C, { n: 64000, seed: 11, den: (p, b) => b, len: p => .011 + .017 * ss(1.655, 1.615, p[1]) * ss(.03, .07, p[2]) - (p[1] > 1.657 ? .002 : 0), wid: .000036, col: ['#a8a29a', '#7f7973', '#cbc5bc', '#4b4642'], dir: beardFlow, rise: .55, sag: .35, wave: .8, freq: 6, clump: 26, gather: .60, stray: .3, seg: 9 }), 'head', { gloss: .55, shade: .5 });
       brows(C, f, { y: 1.7325, col: ['#9a948d', '#6d6863', '#c0bab2'], n: 1700, len: .0105, wild: .5 }); lashes(C, f, '#1c1512');
     },
     drifter(C, f) {
       const sk = skullOf(C), top = p => { const t = ss(1.752, 1.790, p[1]), sd = clamp(p[0] / .05, -1, 1), fr = ss(.02, .07, p[2]); return [mix(sd * .15, .75 + sd * .15, t), mix(-.85, .02 + .32 * fr, t), mix(-.75, -.70, t)]; };
-      addStrands(f, groom(C, { n: 60000, seed: 9, den: (p, b, h) => h, len: p => mix(.014, .062, ss(1.70, 1.795, p[1])), wid: .000048, col: ['#5a3a28', '#412a1d', '#74503a', '#4d3222'], dir: top, skull: sk, lift: .013, rise: .60, press: .42, sag: .06, wave: .75, freq: 4, clump: 60, gather: .78, stray: .16, seg: 9 }), 'head', { gloss: .7, shade: .5 });
-      addStrands(f, groom(C, { n: 22000, seed: 23, den: (p, b) => b * b, len: p => .0042 + .0025 * ss(1.65, 1.62, p[1]), wid: .000038, col: ['#6e4026', '#4a2a19', '#84502e', '#33200f'], dir: beardFlow, rise: .45, stray: .4, seg: 4 }), 'head', { shade: .6, gloss: .25 });
-      brows(C, f, { y: 1.7345, col: ['#5a3420', '#3d2416', '#7a4a2c'], n: 2100, len: .0085 }); lashes(C, f, '#3a2418');
+      addStrands(f, groom(C, { n: 92000, seed: 9, den: (p, b, h) => h < .3 ? 0 : h, len: p => mix(.012, .050, ss(1.70, 1.795, p[1])), wid: .000056, col: ['#45352a', '#33271f', '#5c4a3c', '#3c2f27'], dir: top, skull: sk, lift: .009, rise: .50, press: .46, sag: .06, wave: 1.1, freq: 4, clump: 70, gather: .80, stray: .20, seg: 8 }), 'head', { gloss: .7, shade: .5 });
+      addStrands(f, groom(C, { n: 40000, seed: 23, den: (p, b) => b * b, len: (p, r) => (.0022 + .0040 * r()) * (1 + .4 * ss(1.65, 1.62, p[1])), wid: .000032, col: ['#5c4231', '#3f2d21', '#705340', '#2c2018'], dir: beardFlow, rise: .45, stray: .4, seg: 4 }), 'head', { shade: .6, gloss: .25 });
+      brows(C, f, { y: 1.7345, col: ['#4d3526', '#35251a', '#664a38'], n: 2100, len: .0085 }); lashes(C, f, '#3a2418');
     }
   };
   function brows(C, f, o) {
@@ -1030,8 +1030,8 @@ async function main() {
   }
   function lashes(C, f, col) {
     const L = C.info.lash, r = mulberry(77), c = lin(col), sets = [[], []];
-    for (const eye of [0, 1]) for (const up of [0, 1]) { const E = (eye ? C.info.eyeL : C.info.eyeR), Q = L.filter(q => (q[0] > 0) === !!eye && q[6] === up).sort((a, b) => a[0] - b[0]); if (Q.length < 2) continue; const n = up ? 190 : 90, W = [0]; for (let i = 1; i < Q.length; i++) W.push(W[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));   // even spacing along the lid
-      for (let i = 0; i < n; i++) { const t = (i + r() * .9) / n * W.at(-1); let j0 = 0; while (j0 < Q.length - 2 && W[j0 + 1] < t) j0++; const a = Q[j0], b = Q[j0 + 1], k = clamp((t - W[j0]) / (W[j0 + 1] - W[j0] || 1), 0, 1), p = [0, 1, 2].map(j => mix(a[j], b[j], k)), out = nrm3(p.map((x, j) => x - E[j])), len = (up ? .0066 : .0034) * (.65 + r() * .5) * (.55 + .45 * Math.sin(Math.PI * (i + .5) / n)), sx = (p[0] - E[0]) * 26 + (r() - .5) * .35, P = [];
+    for (const eye of [0, 1]) for (const up of [0, 1]) { const E = (eye ? C.info.eyeL : C.info.eyeR), Q = L.filter(q => (q[0] > 0) === !!eye && q[6] === up).sort((a, b) => a[0] - b[0]); if (Q.length < 2) continue; const n = up ? 104 : 46, W = [0]; for (let i = 1; i < Q.length; i++) W.push(W[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));   // even spacing along the lid
+      for (let i = 0; i < n; i++) { const t = (i + r() * .9) / n * W.at(-1); let j0 = 0; while (j0 < Q.length - 2 && W[j0 + 1] < t) j0++; const a = Q[j0], b = Q[j0 + 1], k = clamp((t - W[j0]) / (W[j0 + 1] - W[j0] || 1), 0, 1), p = [0, 1, 2].map(j => mix(a[j], b[j], k)), out = nrm3(p.map((x, j) => x - E[j])), len = (up ? .0046 : .0025) * (.65 + r() * .5) * (.55 + .45 * Math.sin(Math.PI * (i + .5) / n)), sx = (p[0] - E[0]) * 26 + (r() - .5) * .35, P = [];
         for (let s = 0; s <= 5; s++) { const u = s / 5; P.push([p[0] + len * (out[0] * .3 + sx) * u, p[1] + len * (up ? -.10 * u + .85 * u * u : -.35 * u - .20 * u * u), p[2] + len * (out[2] * .85 * u - .15 * u * u)]); } sets[up].push({ p: P, w: up ? .000055 : .000040, c, tip: c }); } }
     if (sets[1].length) addStrands(f, strandGeo(sets[1], 5), 'lids', { shade: 1, gloss: .5 }); if (sets[0].length) addStrands(f, strandGeo(sets[0], 5), 'head', { shade: 1, gloss: .5, cast: false });
   }
@@ -1057,7 +1057,6 @@ async function main() {
         b.add(grid(150, 40, (u, v, o) => { const ph = u * TAU, s = Math.sin(ph), c = Math.cos(ph), fr = Math.max(0, c), n = w(u * 14 % 14, v * 3), k = v * 15 + 2.2 * c + n * 5, fold = Math.pow(.5 + .5 * Math.sin(k), 1.6), e = Math.sin(Math.min(1, Math.min(v, 1 - v) * 7) * 1.57), rx = mix(.066, .099, v) + .0075 * fold * e, rz = mix(.066, .094, v) + .0085 * fold * e; o[0] = s * rx; o[1] = mix(1.598, 1.528, v) + .010 * (1 - c) * (1 - v) - .022 * fr * v + n * .004; o[2] = .004 + c * rz + .010 * fr * v; }, true), ker);
         b.add(grid(90, 70, (u, v, o) => { const q = (u - .5) * 2, hw = .078 * Math.pow(1 - v, .72) + .003, n = w(u * 5 + 3, v * 5), dr = v + .34 * q * q * (1 - v), k = dr * 17 + n * 5.5, fold = Math.pow(.5 + .5 * Math.sin(k), 1.5) * (1 - v * .55) * ss(1, .82, Math.abs(q)), d = .012 + .150 * v; o[0] = q * hw; o[1] = 1.560 - d + .030 * q * q * (1 - v); o[2] = .080 + .074 * Math.pow(Math.max(.02, (d + .004) / .15), .85) - q * q * .058 * (1 - v) + fold * .0115 + n * .006 + .004; }), ker); }
       b.add(sweep([ell(1.035, .150, .158, .028), ell(.99, .158, .160, .028), ell(.952, .160, .158, .026)], 48, { cap: false, mod: (ph, t) => 1 + .02 * Math.sin(t * 20 + ph * 2) }), { cell: 'blanket', bone: 'hips' });
-      buckle(b, .992, .190);
       return { gun: { p: [-.256, .965, .010], r: new THREE.Euler(Math.PI / 2 + .10, 0, -.05) }, wood: '#d8cbb0', holster: '#6b4329', age: 1 };
     },
     // Surveyor: late sixties, dark skin, full grey beard, wire spectacles, bowler, grey sack suit and a wine bow tie.
@@ -1253,9 +1252,13 @@ async function main() {
   let H = 1; const res = { k: 0, max: 1, cap: 99, warm: 0 };    // internal resolution climbs to 4K while the GPU keeps up, and backs off when it doesn't
   const govern = fps => { if (++res.warm < 3) return; const k = res.k; if (fps < 38 && k > .5) { res.k = Math.max(.5, k * .82); res.cap = res.k; } else if (fps > 56 && k < Math.min(res.max, res.cap) - .01) res.k = Math.min(res.max, res.cap, k * 1.25); if (res.k !== k) { res.warm = 0; resize(); } };
   let shooting = false, lensIn = 0;
+  /** Strand count for the size being drawn: call again whenever uGauge changes. */
+  function thin() {
+    for (const f of F) { const px = camera.position.distanceTo(f.basePos) / (camera.projectionMatrix.elements[5] * uGauge.value), k = clamp(.00036 / px, 0, 1); for (const m of f.locks) { m.visible = px < .035; m.geometry.setDrawRange(0, 6 * Math.ceil(m.userData.full / 6 * Math.max(.01, k))); } }
+  }
   async function still(w = 3840, h = 2160, n = 48, save = true) {
     if (shooting) return; shooting = true; renderer.setAnimationLoop(null); const A = camera.aspect, say = stat.textContent;
-    renderer.setPixelRatio(1); renderer.setSize(w, h, false); uPix.value = uGauge.value = h / 2; camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); uPix.value = uGauge.value = h / 2; camera.aspect = w / h; camera.updateProjectionMatrix(); thin();
     await film.still(w, h, n, sun, async (i, k) => { stat.textContent = `Exposing 4K still ${i}/${k}`; await tick(); });
     const blob = await new Promise(r => renderer.domElement.toBlob(r, 'image/png'));
     if (save) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vesper-hollow-4k.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -1295,7 +1298,7 @@ async function main() {
     if (fired && !calm.matches) { const k = tau - T_FIRE; if (k < .5) { const a = Math.exp(-k * 9) * .006 * (camera.fov / 45); camera.rotateX(Math.sin(k * 90) * a); camera.rotateZ(Math.sin(k * 70) * a); } }
     { const near = cut.on && camera.fov < 14 ? 1.5 : 22, S = sun.shadow.camera; if (near < 22) sun.target.position.copy(tmpV); else sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(45).add(sun.target.position);     // a close-up spends the whole shadow map on one figure
       if (S.right !== near) { S.left = S.bottom = -near; S.right = S.top = near; S.updateProjectionMatrix(); uShadow.value.x = .5 / near; sun.shadow.normalBias = near < 22 ? .0030 : .032; sun.shadow.bias = near < 22 ? -.000025 : -.00035; } }
-    for (const f of F) { const px = camera.position.distanceTo(f.basePos) / (camera.projectionMatrix.elements[5] * uGauge.value), k = clamp(.00020 / px, 0, 1); for (const m of f.locks) { m.visible = px < .004; m.geometry.setDrawRange(0, 6 * Math.ceil(m.userData.full / 6 * Math.max(.12, k))); } }
+    thin();
     { const eye = cut.on && camera.fov < 2.2, face = cut.on && camera.fov < 5.2; film.stop = eye ? 9 : face ? 4 : 2.8; lensIn = eye ? .013 : face ? .018 : 0; }   // focus on the front of the eye, not its centre, and stop down as the lens gets longer
     film.focus = cut.on ? camera.position.distanceTo(tmpV) - lensIn : camera.position.distanceTo(controls.target);
     renderer.info.reset(); if (!shooting) film.draw();

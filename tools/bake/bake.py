@@ -146,6 +146,12 @@ def person(name,S):
         if q['cls']==EYE:      # the lens bulge is shaded, not modelled, so it cannot poke through a narrowed lid
             e=np.where((X[:,0]<0)[:,None],eye[0][:3],eye[1][:3]); r=np.linalg.norm(X-e,axis=1); X=e+(X-e)*np.minimum(1,np.median(r)/r)[:,None]
         if q['name']=='lashes': LASH=lash_roots(q,[k[:3] for k in eye],X); continue
+        if q['cls'] in(SKIN,HEAD) and S.get('under'): y=X[:,1]; k=1-.22*SS(1.30,1.40,y)*SS(1.535,1.47,y); X[:,0]*=np.where(np.abs(X[:,0])<.14,k,1); X[:,2]*=k
+        if q['name']=='clothes' and S.get('under'):      # the shirt collar lies flat beneath the neckerchief
+            lab=islands(q['fv'],q['T'],len(X)); used=np.unique(q['fv'][q['T']])
+            for l in np.unique(lab[used]):
+                v=used[lab[used]==l]; y=X[v,1]
+                if .89<y.min()<.95 and y.max()>1.585: k=(1-.24*SS(1.44,1.54,y)); X[v,0]*=k; X[v,2]=X[v,2]*k-.004*SS(1.40,1.50,y); print('   shirt tucked',len(v))
         if 'keep' in q: q['T']=q['T'][q['keep'](X[q['fv'][q['T']]].mean(1))]
         if q['name']=='clothes' and 'tail' in S: TAIL=X
         F=q['fv'][q['T']]; N=normals(X,q['fv'][q['all']] if 'all' in q else F)

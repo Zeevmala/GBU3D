@@ -61,7 +61,7 @@ def strokes(a,seed):
     for k in range(9): x=r.uniform(16,46); y=-11-r.uniform(0,9); t=r.uniform(-.5,.5); add([(x,y),(x+5*np.cos(t),y+5*np.sin(t)),(x+10*np.cos(t-.2),y+10*np.sin(t-.2))],.5,.12*a)
     add([(17,-40),(21.5,-45),(26,-52),(29.5,-60),(31.5,-68),(32,-75)],1.7,.75*a); add([(25,-44),(30,-52),(34.5,-61),(37,-71)],1.1,.24*a)                    # smile fold and its echo
     add([(28,-68),(30,-74),(31,-82),(29,-90)],1.2,.40*a); add([(43,-30),(47,-42),(48,-55),(46,-70)],1.7,.36*a); add([(50,-34),(55,-48),(55,-62)],1.2,.22*a)                   # corners of the mouth, cheeks
-    for x in np.linspace(3,21,8): add([(x+j(.6),-54.5),(x*1.03,-58),(x*1.05+j(.4),-61)],.55,.20*a); add([(x*.9,-72),(x*.93+j(.4),-76)],.5,.13*a)                            # lip lines
+    for x in np.linspace(3,21,8): add([(x+j(.6),-54.5),(x*1.03,-58),(x*1.05+j(.4),-61)],.55*r.uniform(.6,1.3),.09*a*r.uniform(.1,1.6)); add([(x*.9,-72),(x*.93+j(.4),-76)],.5,.06*a)                            # lip lines
     add([(0,-81.5),(9,-82.5),(17,-86)],1.6,.32*a)                                                                              # under the lip
     for y in (-128,-140,-153): add([(x,y+j(.8)-abs(x)*.10) for x in np.linspace(-50,50,12)],1.3,.42*a,False)                                                # neck
     for k in range(10): x=r.uniform(38,60); y=r.uniform(-75,-25); add([(x,y),(x+j(2),y-7),(x+j(3),y-14)],.7,.15*a)
@@ -71,7 +71,7 @@ def hairmask(p,d):
     """Where the scalp carries hair, 0 to 1: brow hairline, temples, a sideburn, round the ear and down to the nape."""
     x,y,z=np.abs(p[:,0]),p[:,1]+(fb3(p*150,2,61)-.5)*.012,p[:,2]+(fb3(p*150,2,63)-.5)*.012
     front=d.get('line',1.783)+.010*SS(.020,.045,x)-.16*np.maximum(0,x-.050); side=np.interp(y,[1.60,1.655,1.675,1.690,1.715,1.735,1.755,1.775,1.80],[-.062,-.034,-.018,.013,.016,.024,.040,.052,.06])
-    m=np.maximum(SS(front-.005,front+.006,y)*(z>.0),SS(side+.005,side-.006,z)*SS(.030,.052,x+np.maximum(0,-z)*3))*SS(1.598,1.622,y); ear=SS(.0755,.0735,x) if d.get('ears',1) else 1; return m*np.maximum(ear,SS(1.752,1.758,y))
+    m=np.maximum(SS(front-.009,front+.009,y)*(z>.0),SS(side+.009,side-.009,z)*SS(.030,.052,x+np.maximum(0,-z)*3))*SS(1.598,1.622,y); ear=SS(.0755,.0735,x) if d.get('ears',1) else 1; return m*np.maximum(ear,SS(1.752,1.758,y))
 def lash_roots(q,eyes,X):
     """Root and tip of every lash card edge, so lashes can be drawn as hairs. [x,y,z, x,y,z, upper]"""
     e=np.where((X[:,0]<0)[:,None],eyes[0][:3],eyes[1][:3]); r=np.linalg.norm(X-e,axis=1); F=q['fv'][q['T']]; lab=islands(q['fv'],q['T'],len(X)); out=[]
@@ -87,7 +87,7 @@ def bake_head(name,S,X,F,fu,uv,eyeL):
     def src(im,sat=None): W0,H0=im.size; return np.asarray(im.convert('RGB').crop((int(BOX[0]*W0),int((1-BOX[3])*H0),int(BOX[2]*W0),int((1-BOX[1])*H0))).resize((w,h),Image.BICUBIC)).astype('f4')
     put=lambda v:(lambda g:(g.__setitem__(ok,v),g)[1])(np.zeros((h,w),'f4')); up=w/((BOX[2]-BOX[0])*2048)
     def nblur(g,s): k=ok.astype('f4'); return gaussian_filter(g*k,s)/np.maximum(gaussian_filter(k,s),1e-3)
-    x,y=mm.T; ax=np.abs(x); scalp=np.clip(SS(52,60,y+0*x)+SS(-.012,-.035,p[:,2]),0,1); lips=SS(1,.75,(ax/25)**2+((y+66)/8.5)**2); nose=SS(1.,.55,(ax/15)**2+((y+32)/17)**2); ears=SS(.070,.076,np.abs(p[:,0]))
+    x,y=mm.T; ax=np.abs(x); scalp=np.clip(SS(52,60,y+0*x)+SS(-.012,-.035,p[:,2]),0,1); lips=SS(1,.70,(ax/24.5)**2+((y+66.6+.9*np.cos(x/4.2)*(y>-66))/7.0)**2); nose=SS(1.,.55,(ax/15)**2+((y+32)/17)**2); ears=SS(.070,.076,np.abs(p[:,0]))
     # relief, metres: what the photographs show, then strokes, then pores and fine criss-cross
     G=src(tex(d['relief'])).mean(-1); hp=nblur(G,1.1*up)-nblur(G,6*up); hp=hp[ok]; hp/=max(np.std(hp[(scalp<.1)&(front>.8)]),1e-3); H=np.clip(hp,-3.5,2.)*(1-scalp)*(1-.7*lips)*d.get('photo',.00006)
     idx=np.flatnonzero((front>.02)|(y<-90)); sub=p[idx]; FT=cKDTree(mm[idx[::7]]*1e-3); fz=sub[::7,2]; jp=sub+(np.stack([fb3(sub*k,2,q) for k,q in((62,5),(62,9),(62,13))],1)-.5)*.0052+(np.stack([n3(sub*300,q) for q in(6,7,8)],1)-.5)*.0007; wr=np.zeros(len(sub),'f4')
@@ -100,9 +100,9 @@ def bake_head(name,S,X,F,fu,uv,eyeL):
         m=np.flatnonzero(((jp>s3.min(0)-rch)&(jp<s3.max(0)+rch)).all(1)); D,ii=cKDTree(s3).query(jp[m],distance_upper_bound=rch,workers=-1); o=np.isfinite(D); m,D,ii=m[o],D[o],ii[o]; wr[m]+=groove(D,W_,dp*1e-3*tp[ii])*SS(rch,rch*.7,D)
     H[idx]+=wr*(1-scalp[idx])
     age=d['age']; sz=1.15-.35*nose; f1,f2,c1=worley(p*(1e3/np.maximum(.95,0))*np.array([1,1,1]),31); g1,g2,_=worley((p+(n3(p*400,8)[:,None]-.5)*.0006)*1e3/.62,57); pd=np.clip(.35+.9*fb3(p*70,2,41),.2,1.1)*(1+.9*nose)*(1-.75*lips)*(1-.6*scalp)
-    pores=np.exp(-(f1/.27)**2)*(.35+.65*c1); H-=pores*pd*.000062*d.get('pore',1); H-=np.exp(-((g2-g1)/.16)**2)*.000020*(.6+.6*age)*(1-.6*lips)
-    H+=(fb3(p*330,3,71)-.5)*.00011+(fb3(p*90,2,75)-.5)*.00030*(.5+.5*age)
-    H-=lips*(np.exp(-(np.abs(np.sin((x+2.2*n3(p*260,4))*2.1))/.35)**2))*.00013
+    pores=np.exp(-(f1/.27)**2)*(.35+.65*c1); H-=pores*pd*.000105*d.get('pore',1); H-=np.exp(-((g2-g1)/.16)**2)*.000030*(.6+.6*age)*(1-.6*lips)
+    H+=(fb3(p*330,3,71)-.5)*.00008+(fb3(p*90,2,75)-.5)*.00016*(.5+.5*age)
+    H-=lips*(np.exp(-(np.abs(np.sin((x+3.2*n3(p*340,4)+1.5*n3(p*900,5))*1.7))/.30)**2))*.00007*(.3+1.2*n3(p*600,6))
     Hm=put(H); k=~ok; Hm[k]=nblur(Hm,3)[k]
     # slopes in metric texel units
     E=np.where(ok[...,None],M,0); fill=np.dstack([nblur(M[...,c],2.5) for c in range(3)]); E=np.where(ok[...,None],M,fill); du=np.linalg.norm(np.gradient(E,axis=1),axis=2); dv=np.linalg.norm(np.gradient(E,axis=0),axis=2); du,dv=(np.maximum(gaussian_filter(q,2),2e-5) for q in(du,dv))
