@@ -10,6 +10,9 @@ Judges drift by a few tenths between rounds, so trust the change within a round 
 | 1 | 5.4 | 4.5 | 3.5 | 5.4 | 4.2 | 5.7 | 5.6 | 4.9 |
 | 2 | 5.7 | 5.6 | 5.5 | 5.6 | 4.4 | 5.9 | 5.6 | 5.5 |
 
+| 2, re-scored by the round 4 judges | 5.6 | 5.1 | 4.8 | 5.6 | 4.4 | 5.7 | 5.5 | 5.3 |
+| 4 | 5.6 | 5.2 | 5.2 | 5.6 | 4.5 | 5.7 | 5.5 | 5.4 |
+
 Round 1 is scored here by the round 2 judges, so the two rows compare directly.
 
 ## Round 1
@@ -20,3 +23,14 @@ Blind result: 5 of 6 frames won. Lost the wide shot: the men looked bald.
 Fixed the bald figures: strand count was taken from the window size, not the size of the picture being exported, so a 4K still saved from a small window lost its hair too.
 Denser and finer hair and beards, catchlights, lashes along the lid, coat skirt hung from the hem, shirt tucked under the neckerchief, shrubs down to the ground.
 Blind result: 6 of 6 frames won.
+
+## Round 3
+Short hair cap, sideburn broken up, sharper close-up shadows, hat fixes. Blind result: a tie at best (one judge preferred round 2 throughout, the other split 2 to 2). Not kept as a whole.
+
+## Round 4
+Kept from round 3 the ear and sideburn repair, the sharper shadows and the smoother hats; put back the longer hair and clear iris. Less orange beard, single catchlight.
+Blind result against round 2: 6 of 6 frames won, by small margins (about 0.1 weighted).
+
+## Where it stands
+Rounds 3 and 4 both gained less than 0.3, so the loop stops here by its own rule. Hand-tuning procedural shaders on MakeHuman bodies tops out near 5.5.
+What is left needs different source material, not more tuning: clothing modelled with real thickness and seams, photographed (scanned) skin, and hair combed by an artist or a proper grooming tool.

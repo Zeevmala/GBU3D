@@ -53,7 +53,7 @@ def strokes(a,seed):
     r=np.random.default_rng(seed); L=[]; j=lambda s:r.normal(0,s); add=lambda pts,w,d,mirror=True:[L.append(([(sx*x+j(.35),y+j(.35)) for x,y in pts],w*r.uniform(.55,1.05),d*r.uniform(.4,1.0))) for sx in((-1,1) if mirror else (1,))]
     for i,y in enumerate((26,30,34.5,38,43.5,49)):                                 # brow lines: broken, wavy, dipping over the nose
         for _ in range(2): x0,x1=(r.uniform(-52,-30),r.uniform(-4,30)) if _ else (r.uniform(-24,6),r.uniform(30,52)); xs=np.linspace(x0,x1,9); add([(x,y+j(.5)+2.4*np.cos(x/13.+j(.12))-x*x*.0022) for x in xs],1.15,.42*a*(1-.1*i),False)
-    add([(3.5,10),(4.6,15),(5.6,20),(5.2,26)],1.2,.55*a); add([(9,9),(9.5,14),(11,18)],1.,.22*a)                                             # between the brows
+    add([(3.5,10),(4.6,15),(5.6,20),(5.2,26)],1.5,.30*a); add([(9,9),(9.5,14),(11,18)],1.,.22*a)                                             # between the brows
     for k,(ang,ln) in enumerate(((38,15),(24,20),(10,23),(-5,24),(-19,24),(-33,22),(-46,17))):       # crow's feet: a fan that forks
         t=np.radians(ang+j(3)); x0,y0=48+1.5*np.cos(t),-1+5*np.sin(t); c=[(x0+ln*q*np.cos(t-.28*q),y0+ln*q*np.sin(t-.28*q)) for q in np.linspace(0,1,6)]; add(c,.85,.36*a)
         t2=t+r.uniform(-.22,.22); x,y=c[2]; add([(x+ln*.6*q*np.cos(t2),y+ln*.6*q*np.sin(t2)) for q in np.linspace(0,1,4)],.6,.17*a)
@@ -71,7 +71,7 @@ def hairmask(p,d):
     """Where the scalp carries hair, 0 to 1: brow hairline, temples, a sideburn, round the ear and down to the nape."""
     x,y,z=np.abs(p[:,0]),p[:,1]+(fb3(p*150,2,61)-.5)*.012,p[:,2]+(fb3(p*150,2,63)-.5)*.012
     front=d.get('line',1.783)+.010*SS(.020,.045,x)-.16*np.maximum(0,x-.050); side=np.interp(y,[1.60,1.655,1.675,1.690,1.715,1.735,1.755,1.775,1.80],[-.062,-.034,-.018,.013,.016,.024,.040,.052,.06])
-    m=np.maximum(SS(front-.009,front+.009,y)*(z>.0),SS(side+.009,side-.009,z)*SS(.030,.052,x+np.maximum(0,-z)*3))*SS(1.598,1.622,y); ear=SS(.0755,.0735,x) if d.get('ears',1) else 1; return m*np.maximum(ear,SS(1.752,1.758,y))
+    m=np.maximum(SS(front-.009,front+.009,y)*(z>.0),SS(side+.009,side-.009,z)*SS(.030,.052,x+np.maximum(0,-z)*3))*SS(1.598,1.622,y); ear=SS(.0755,.0735,x) if d.get('ears',1) else 1; return m*np.maximum(ear,SS(1.734,1.742,y))
 def lash_roots(q,eyes,X):
     """Root and tip of every lash card edge, so lashes can be drawn as hairs. [x,y,z, x,y,z, upper]"""
     e=np.where((X[:,0]<0)[:,None],eyes[0][:3],eyes[1][:3]); r=np.linalg.norm(X-e,axis=1); F=q['fv'][q['T']]; lab=islands(q['fv'],q['T'],len(X)); out=[]

@@ -21,7 +21,7 @@ def skin(f,mul,sat,seed):
     return Image.fromarray(np.clip(a,0,255).astype('u1'))
 def beard(top,lip,side):
     def f(X):
-        x,y,z=np.abs(X[:,0]),X[:,1],X[:,2]; line=top+1.15*np.maximum(0,x-.030); m=SS(line+.004,line-.006,y)*SS(.000,.022,z)*SS(1.606,1.640,y+.35*np.maximum(0,z-.03))
+        x,y,z=np.abs(X[:,0]),X[:,1],X[:,2]; line=top+1.15*np.maximum(0,x-.030); m=SS(line+.009,line-.013,y)*SS(.000,.022,z)*SS(1.606,1.640,y+.35*np.maximum(0,z-.03))
         tash=SS(.032,.026,x)*SS(lip+.021-.25*x,lip+.016-.25*x,y)*SS(lip+.002,lip+.006,y)*SS(.05,.07,z); hole=SS(.029,.023,x)*SS(lip-.026,lip-.020,y)*SS(lip+.008,lip+.003,y)
         return np.clip(np.maximum(m*(1-hole),tash),0,1)*side
     return f
