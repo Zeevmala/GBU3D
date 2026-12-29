@@ -12,6 +12,25 @@
 6. **Keep or revert.** Keep only if the new frames win and nothing else got clearly worse. Log the result in `docs/visual-log.md`.
 7. Repeat. Stop when two rounds in a row gain less than 0.3, which means the approach has hit its ceiling.
 
+## Benchmark (live, in the browser)
+
+The live picture is what counts; saved stills are extra. Every round runs every check. A failed or missing result blocks the change.
+
+| Check | Pass mark | How |
+|---|---|---|
+| Overall look, live frames | 7.0 | Blind judges |
+| Skin, eyes, hair | 7 each | Blind judges |
+| Weakest criterion | 6 | Blind judges |
+| Desktop drawing size | 1440p, shown up to 4K | Speed test, on a real device |
+| Desktop speed | 60 frames a second, 95% of frames within 18.3 ms | Speed test, on a real device |
+| Phone speed | 30 frames a second, shown at up to 1080p | Speed test, on a real device |
+| Motion | Shimmer no worse than the last kept round in any shot | `tools/eval/motion.cjs` |
+| Triangles, any shot | Desktop 4 M at 1440p, phone 3 M at 720p | `tools/eval/gate.cjs` |
+| Hair memory | Desktop 150 MB, phone 60 MB | `tools/eval/gate.cjs` |
+| Download | 40 MB, single file included | `tools/eval/gate.cjs`, with and without `--packed` |
+
+Speed test: press B, or open the page with `#bench` at the end of the address. It plays seven fixed shots and reports pass or fail for that device. The frame limit has a tenth of slack over 16.7 ms because browsers round and jitter frame times. A software renderer cannot judge speed, so the gate prints it as not measured, never as passed.
+
 ## Rubric (0 to 10)
 
 | Score | Meaning |

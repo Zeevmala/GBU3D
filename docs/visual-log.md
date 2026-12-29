@@ -34,3 +34,31 @@ Blind result against round 2: 6 of 6 frames won, by small margins (about 0.1 wei
 ## Where it stands
 Rounds 3 and 4 both gained less than 0.3, so the loop stops here by its own rule. Hand-tuning procedural shaders on MakeHuman bodies tops out near 5.5.
 What is left needs different source material, not more tuning: clothing modelled with real thickness and seams, photographed (scanned) skin, and hair combed by an artist or a proper grooming tool.
+
+## Live phase, steps 1 and 2: measuring and a steady picture
+The target is now the live picture in the browser (see Benchmark in `visual-plan.md`). Earlier grades were given to saved stills and do not describe live frames, so live frames still need their first blind grading.
+
+Live frames are now blended over time, following the camera and the figure in shot. Hair is stored as points in a texture and drawn in bundles. Hair too fine for the shadow map and figures outside the shot are no longer drawn.
+
+Motion test at 640x360: RMS difference from a supersampled reference, in 8-bit steps, before and after. The after run warmed up 8 frames longer, so the moments differ slightly.
+
+| Shot | Error before | after | Shimmer before | after |
+|---|---|---|---|---|
+| Sheriff | 3.10 | 3.08 | 3.74 | 1.67 |
+| Surveyor | 6.19 | 3.80 | 6.20 | 2.07 |
+| Drifter | 4.81 | 2.90 | 4.46 | 1.51 |
+| Hand | 1.94 | 2.78 | 1.94 | 1.13 |
+| Eyes | 3.37 | 3.72 | 3.53 | 1.68 |
+| Wide | 8.95 | 4.04 | 4.30 | 1.76 |
+| Orbit | 9.11 | 7.76 | 12.40 | 9.67 |
+
+The hand and eyes are slightly softer than before in exchange for the steadier picture. A fast orbit still shimmers most.
+
+| Cost | Before | After |
+|---|---|---|
+| Triangles, heaviest close-up | 8.9 M | 3.85 M |
+| Hair memory, desktop | 345 MB | 45 MB |
+| Hair memory, phone | 121 MB | 16 MB |
+| Single file | 45 MB | 37.4 MB |
+
+Frame rate on real graphics hardware has not been measured yet.
